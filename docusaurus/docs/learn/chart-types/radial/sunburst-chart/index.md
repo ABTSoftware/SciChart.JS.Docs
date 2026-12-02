@@ -18,7 +18,7 @@ keywords:
         "icicle plot"
     ]
 image: /img/learn/sunburst-chart-og.png
-related: [treemap, donut-chart, pie-chart, sankey-diagram]
+related: [treemap, donut-chart, pie-chart, flame-graph]
 datePublished: 2026-11-14
 ---
 
@@ -171,6 +171,8 @@ An icicle chart is often easier to read than a sunburst chart:
 - Deep hierarchies stay readable. Every level gets a row of the same height, and the chart can grow downwards or scroll, while a sunburst chart has to squeeze every level into one circle.
 
 A sunburst chart is still the more compact choice. It fits a square space, such as a dashboard tile, and its rings make the whole-to-part structure stand out at a glance. An icicle chart needs a wide or tall space to give small items room.
+
+Turned upside down, with the root at the bottom, an icicle chart of a program's call stacks is a [flame graph](/learn/chart-types/cartesian/flame-graph/), the standard chart for CPU profiles.
 
 Both charts come from the same layout: each item has a start and an end on a scale from zero to the total, and its level picks the ring or the row. To draw an icicle chart, plot each item as a rectangle from its start to its end, one row per level, in the same way the [treemap guide](/learn/chart-types/complex/treemap/) draws its boxes with a rectangle series.
 

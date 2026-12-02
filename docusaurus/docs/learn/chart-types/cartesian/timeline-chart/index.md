@@ -1,5 +1,5 @@
 ---
-sidebar_position: 270
+sidebar_position: 280
 sidebar_label: Timeline Chart
 title: "Timeline Chart: What It Is & How to Read It (Interactive Example)"
 description: "What a timeline chart is, the main types (event, state and swimlane, Gantt, editor tracks), how to read one and when to use it, with a live, zoomable event timeline."
@@ -15,7 +15,7 @@ keywords:
         "timeline vs gantt chart"
     ]
 image: /img/learn/timeline-chart-og.png
-related: [bar-chart, dumbbell-chart, line-chart]
+related: [bar-chart, dumbbell-chart, line-chart, flame-graph]
 datePublished: 2026-11-16
 ---
 
@@ -85,7 +85,7 @@ A **timeline chart** (also called a timeline graph) shows events and periods in 
 | State timeline (swimlane, status history) | One lane per machine or process, filled with bands for each state it was in | Industrial process control, equipment monitoring, network and server uptime |
 | Gantt chart | Planned tasks as bars, with start and end dates, dependencies and progress | Project management and scheduling |
 | Editor tracks | Clips laid end to end on stacked tracks, read against a moving playhead | Video and audio editing software |
-| Trace or log timeline | Nested spans showing how long each step of a request or job took | Software logging, monitoring and performance tracing |
+| Trace or log timeline | Nested spans showing how long each step of a request or job took; a call-stack version is a flame chart (see [flame graph](/learn/chart-types/cartesian/flame-graph/#flame-graph-vs-flame-chart)) | Software logging, monitoring and performance tracing |
 
 The first two record what happened. A Gantt chart plans what should happen. Editor tracks and trace timelines are the same picture used as a working tool: you read them, and in an editor you also drag clips around on them.
 

@@ -1,5 +1,5 @@
 ---
-sidebar_position: 210
+sidebar_position: 220
 sidebar_label: Renko Chart
 title: "Renko Chart: How the Bricks Form & How to Read Them"
 description: "What a Renko chart is, how its fixed-size bricks form from prices, how to choose the box size (fixed, ATR or percentage), how to read trends and reversals, and how Renko compares with candlesticks."

@@ -1,15 +1,15 @@
 ---
 sidebar_position: 1
 sidebar_label: Types of Charts and Graphs
-title: "Types of Graphs and Charts: 49 Types With Interactive Examples"
-description: "49 types of graphs and charts, from line, bar and pie charts to heatmaps, Sankey diagrams and violin plots: what each shows, how to read it and when to use it."
+title: "Types of Graphs and Charts: 50 Types With Interactive Examples"
+description: "50 types of graphs and charts, from line, bar and pie charts to heatmaps, Sankey diagrams and violin plots: what each shows, how to read it and when to use it."
 keywords: ["types of graphs", "types of charts", "different types of graphs", "chart types", "types of charts and graphs", "graph types", "graph examples", "chart examples", "which chart to use"]
 datePublished: 2026-11-16
 ---
 
 # Types of Graphs and Charts
 
-Which chart should you use, and how do you read it? This guide covers 49 different types of graphs and charts. Each guide explains one chart type in plain language: what it shows, how to read it and when to use it. Each one comes with a live, interactive example and the code to build it in JavaScript, React or Angular with SciChart.js.
+Which chart should you use, and how do you read it? This guide covers 50 different types of graphs and charts. Each guide explains one chart type in plain language: what it shows, how to read it and when to use it. Each one comes with a live, interactive example and the code to build it in JavaScript, React or Angular with SciChart.js.
 
 ## Trends and comparisons
 
@@ -21,11 +21,11 @@ Also in these guides: [types of bar graph](/learn/chart-types/cartesian/bar-char
 
 ## Composition and flow
 
-These charts show what a total is made of and where it goes: shares of a total (pie, donut), mixtures of three parts (ternary), shares in nested levels (sunburst, treemap) and flows from sources to destinations (Sankey).
+These charts show what a total is made of and where it goes: shares of a total (pie, donut), mixtures of three parts (ternary), shares in nested levels (sunburst, treemap), where a program spends its time (flame graph) and flows from sources to destinations (Sankey).
 
-<LearnGallery slugs={["donut-chart", "pie-chart", "sankey-diagram", "sunburst-chart", "ternary-plot", "treemap"]} />
+<LearnGallery slugs={["donut-chart", "flame-graph", "pie-chart", "sankey-diagram", "sunburst-chart", "ternary-plot", "treemap"]} />
 
-Also in these guides: [icicle chart](/learn/chart-types/radial/sunburst-chart/#icicle-chart).
+Also in these guides: [icicle chart](/learn/chart-types/radial/sunburst-chart/#icicle-chart), [flame chart vs flame graph](/learn/chart-types/cartesian/flame-graph/#flame-graph-vs-flame-chart).
 
 ## Stacked charts
 

@@ -10,6 +10,10 @@ The Rectangle Series Type in SciChart.js provides a highly configurable and perf
 New to funnel charts? Read our guide: [Funnel Chart: what it is and how to read it](/learn/chart-types/complex/funnel-chart/), covering step and overall conversion rates and when a bar chart is the better choice, with a live funnel built from centred rectangle series.
 :::
 
+:::tip
+New to flame graphs? Read our guide: [Flame Graph: what it is and how to read it](/learn/chart-types/cartesian/flame-graph/), covering plateaus, self time and flame graphs vs flame charts, with a live, zoomable CPU profile built from a rectangle series.
+:::
+
 Rectangle Series can be created using the [FastRectangleRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/fastrectanglerenderableseries.html) type.
 
 Here is a simple Rectangle Series made using [XyxyDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xyxydataseries.html):

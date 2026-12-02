@@ -1,5 +1,5 @@
 ---
-sidebar_position: 290
+sidebar_position: 300
 sidebar_label: Waterfall Chart
 title: "Waterfall Chart: What It Is & How to Read It (Interactive Example)"
 description: "What a waterfall chart is, how to read its rising and falling bars, subtotals and totals, a worked profit example, when to use one, and the mistakes to avoid. With a live, interactive example."
