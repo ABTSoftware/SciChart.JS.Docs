@@ -1,5 +1,5 @@
 ---
-sidebar_position: 130
+sidebar_position: 140
 sidebar_label: Footprint Chart
 title: "Footprint Chart: How to Read Order Flow, Bid/Ask Volume and Delta"
 description: "What a footprint chart is, how to read bid and ask volume at each price, delta and cumulative delta, the point of control, value area and diagonal imbalances, and the data you need. With a live example."

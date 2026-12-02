@@ -1,5 +1,5 @@
 ---
-sidebar_position: 220
+sidebar_position: 230
 sidebar_label: Residual Plot and Q-Q Plot
 title: "Residual Plot and Q-Q Plot: How to Read Them (Interactive Example)"
 description: "What a residual plot and a Q-Q plot show, how to read residuals vs fitted, funnel and curve patterns, Q-Q plot shapes, leverage, and what to fix next. With a live example."

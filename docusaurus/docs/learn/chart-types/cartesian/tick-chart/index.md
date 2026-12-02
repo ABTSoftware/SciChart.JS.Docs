@@ -1,5 +1,5 @@
 ---
-sidebar_position: 260
+sidebar_position: 270
 sidebar_label: Tick Chart
 title: "Tick Chart: What Tick Bars Are & How They Compare With Time Charts"
 description: "What a tick chart is, how trades become tick bars, why tick bars speed up when the market is busy, how to choose the number of ticks, and when to use a time, volume or range chart instead."

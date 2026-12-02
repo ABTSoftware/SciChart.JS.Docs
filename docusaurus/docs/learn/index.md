@@ -2,7 +2,7 @@
 sidebar_position: 1
 sidebar_label: Learning Center
 title: "Data Visualization Examples: 100+ Interactive Charts & Guides"
-description: "100+ interactive data visualization examples: 49 chart types plus real charts from finance, medicine, engineering and science, each with a guide to reading it."
+description: "100+ interactive data visualization examples: 50 chart types plus real charts from finance, medicine, engineering and science, each with a guide to reading it."
 keywords: ["data visualization examples", "data visualisation examples", "interactive data visualization", "data visualization guide", "data visualisation guide", "how to read charts"]
 image: /img/learn/learn-og.png
 datePublished: 2026-11-13
@@ -10,11 +10,11 @@ datePublished: 2026-11-13
 
 # Data Visualisation Examples and Guides
 
-Over 100 interactive data visualisation examples, each with a plain-language guide. Browse 49 types of charts and graphs, then real charts from finance, medicine, engineering and science. Every guide explains what the chart shows, how to read it and when to use it, with a live example you can zoom, pan and hover over, and the code to build it in JavaScript, React or Angular with SciChart.js.
+Over 100 interactive data visualisation examples, each with a plain-language guide. Browse 50 types of charts and graphs, then real charts from finance, medicine, engineering and science. Every guide explains what the chart shows, how to read it and when to use it, with a live example you can zoom, pan and hover over, and the code to build it in JavaScript, React or Angular with SciChart.js.
 
 ## Types of charts and graphs
 
-[**Types of charts and graphs**](/learn/chart-types/): guides to 49 chart types, from line, bar and pie charts to heatmaps, Sankey diagrams, violin plots and timelines. Each explains what the chart shows, how to read it and when to use it.
+[**Types of charts and graphs**](/learn/chart-types/): guides to 50 chart types, from line, bar and pie charts to heatmaps, Sankey diagrams, violin plots, timelines and flame graphs. Each explains what the chart shows, how to read it and when to use it.
 
 ### Trends and comparisons
 
@@ -22,7 +22,7 @@ Over 100 interactive data visualisation examples, each with a plain-language gui
 
 ### Composition and flow
 
-<LearnGallery slugs={["donut-chart", "pie-chart", "sankey-diagram", "sunburst-chart", "ternary-plot", "treemap"]} />
+<LearnGallery slugs={["donut-chart", "flame-graph", "pie-chart", "sankey-diagram", "sunburst-chart", "ternary-plot", "treemap"]} />
 
 ### Relationships and distributions
 
