@@ -229,6 +229,7 @@ Selected fixes from the v6.0 cycle.
 
 * SCJS-2596: Thin charts showed gaps on thin lines
 * SCJS-2602: Resampling for OHLC with NaNs was incorrect
+* SCJS-9299: With NaN in the data, `EResamplingMode.Min`, `Mid` and `MinOrMax` drew the wrong mode: `Min` drew `MinOrMax`, `Mid` drew `Min`, and `MinOrMax` drew `Mid`. `MinOrMax` with NaN also kept the point nearest zero rather than the farthest. FIFO series were not affected. A non-FIFO line using one of these modes on data with NaN gaps now draws what the mode describes, so it can look different after upgrading.
 * SCJS-2630: `PolarArcZoomModifier` did not work on a vertical chart
 
 **[Glow and Drop Shadow shader effects](/2d-charts/miscellaneous-apis/glow-and-dro-shadow-shader-effects/)**
