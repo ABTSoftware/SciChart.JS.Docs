@@ -20,7 +20,7 @@ keywords:
         "g-g diagram"
     ]
 image: /img/learn/motorsport-telemetry-og.png
-related: [telemetry, strip-chart, time-series-graph, downsampling]
+related: [telemetry, wind-tunnel-testing, strip-chart, downsampling]
 datePublished: 2026-11-20
 ---
 

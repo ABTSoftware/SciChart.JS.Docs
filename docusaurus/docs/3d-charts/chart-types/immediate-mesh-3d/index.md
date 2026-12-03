@@ -8,6 +8,9 @@ sidebar_position: 6
 
 Unlike a renderable series, an immediate mesh is a custom `BaseSceneEntity3D` added to `rootEntity.children`. The example below builds an aurora-like, banked helix as one triangle strip. Each emitted vertex has a position, normal, texture coordinate, and colour, so the default scene light reveals the ribbon's shape while the colour changes along its length.
 
+:::tip See it used for isosurfaces in our guide: [Wind tunnel testing: how it works and how to read airflow data](/learn/applications/wind-tunnel-testing/). Its live example draws vortex cores and a see-through turbulent wake (up to 95,000 triangles, built with marching tetrahedra) around a 3D car model, and keeps the native vertex list between frames so the chart turns smoothly.
+:::
+
 ## Creating an immediate mesh
 
 <CodeSnippetBlock labels={["AuroraRibbonSceneEntity.ts", "drawExample.ts"]}>

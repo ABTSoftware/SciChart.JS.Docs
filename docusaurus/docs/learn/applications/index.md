@@ -59,9 +59,9 @@ For more on how SciChart is used in this sector, see [SciChart for medical](http
 
 ## Motorsport
 
-Race engineers and sim racers compare laps on distance-based traces to find where time is won and lost. For more on how SciChart is used in this sector, see [SciChart for motorsport and automotive](https://www.scichart.com/why-scichart-best-for-motorsport-and-automotive/).
+Race engineers and sim racers compare laps on distance-based traces to find where time is won and lost, and aerodynamicists read the airflow around the car from wind tunnel and CFD data. For more on how SciChart is used in this sector, see [SciChart for motorsport and automotive](https://www.scichart.com/why-scichart-best-for-motorsport-and-automotive/).
 
-<LearnGallery slugs={["motorsport-telemetry"]} />
+<LearnGallery slugs={["motorsport-telemetry", "wind-tunnel-testing"]} />
 
 ## Science and mathematics
 
