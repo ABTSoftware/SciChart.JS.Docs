@@ -106,7 +106,7 @@ For the financial chart types themselves (candlestick, OHLC, footprint, Renko, t
 
 ### Motorsport
 
-<LearnGallery slugs={["motorsport-telemetry"]} />
+<LearnGallery slugs={["motorsport-telemetry", "wind-tunnel-testing"]} />
 
 ### Science and mathematics
 
