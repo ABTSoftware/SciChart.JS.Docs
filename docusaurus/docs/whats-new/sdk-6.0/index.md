@@ -209,6 +209,12 @@ Dictionary-encoded **string columns are now a `BaseDataSeries` capability**, so 
 
 `XyTextDataSeries` was reimplemented on top of this, which fixes six long-standing FIFO defects where text and points came apart. See the [migration notes](/whats-new/breaking-changes-v5.2-v6.0/#xytextdataseries-text-is-now-stored-in-a-dictionary-encoded-string-column) — they list one case where you must **keep** an existing workaround.
 
+### Float32 columns in TableDataSeries
+
+A `TableDataSeries` can now store numeric Y columns as **32-bit floats**: pass a `Float32Array`, or set `dataType: ENumericDataType.Float32` on a column. A Float32 column takes half the memory of a Float64 one and resamples faster. It keeps about 7 significant digits, so use it for data that doesn't need more. X values stay Float64. See [Storing Y values as Float32 in a TableDataSeries](/2d-charts/chart-types/data-series-api/data-series-api-overview/#storing-y-values-as-float32-in-a-tabledataseries).
+
+`getNativeYValues()` and other methods that return a native Y vector are now typed `TNumericVector` (`SCRTDoubleVector | SCRTFloatVector`). Existing code still compiles, and series without a Float32 column behave exactly as before. If your code reads a native vector's memory directly (`dataPtr()` with `HEAPF64`), check `isFloat32Vector()` first or use `vectorToArrayViewNumeric()`. The Float64 helpers `vectorToArrayViewF64`, `vectorToWritableArrayViewF64` and `copyToVectorF64` now throw if they are given a Float32 vector, instead of returning wrong values.
+
 ## SciChart Financial Tools improvements
 
 * Fibonacci annotation improvements. Improved line style, added extendStart, extendEnd props (SCJS-2689)
