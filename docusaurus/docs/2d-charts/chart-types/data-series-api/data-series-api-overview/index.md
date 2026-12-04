@@ -197,10 +197,46 @@ console.log(`YRange: ${yRange.toString()}`);
 
 </CodeSnippetBlock>
 
+Storing Y values as Float32 in a TableDataSeries
+-----------------------------------------------
+
+A [TableDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/tabledataseries.html) can store any of its numeric Y columns as 32-bit floats instead of 64-bit doubles. A Float32 column takes **half the memory** and resamples faster, which matters for big-data charts with millions of points. Pass a `Float32Array` and the column is stored as Float32:
+
+```ts
+import { TableDataSeries, ENumericDataType } from "scichart";
+
+// Columnar shape: a Float32Array makes that column Float32
+const dataSeries = new TableDataSeries(wasmContext, {
+    xValues,
+    yValuesArray: [Float32Array.from(yValues)]
+});
+
+// Tabular shape: set dataType on the column
+const tableSeries = new TableDataSeries(wasmContext, {
+    columns: [{ name: "temperature", values: temperatures, dataType: ENumericDataType.Float32 }]
+});
+```
+
+Things to know before you use it:
+
+* **Precision.** A Float32 value keeps about 7 significant digits. Values with a large offset lose visible detail. 30,000.25 is stored exactly, but 12,345,678.9 becomes 12,345,679. Keep Float64 for data like that, and for timestamps.
+* **X values are always Float64.** Only the Y columns can be Float32.
+* **Drawing and hit-testing work as they do for Float64.** The values are converted to Float64 for drawing, mostly by the resampler, which only converts the points it draws.
+* **Reading the native vector directly.** For a Float32 column, `getNativeYValues()` returns an `SCRTFloatVector` instead of an `SCRTDoubleVector`. `get`, `set` and `size` work the same on both. But if your code reads the vector's memory (for example `dataPtr()` with `HEAPF64`), check `isFloat32Vector()` first, or use `vectorToArrayViewNumeric`, which returns a `Float32Array` or `Float64Array` view to match. TypeScript can't catch this for you: the two vector types declare the same members. `vectorToArrayViewF64`, `vectorToWritableArrayViewF64` and `copyToVectorF64` throw if they are given a Float32 vector.
+
+```ts
+import { isFloat32Vector, vectorToArrayViewF32, vectorToArrayViewF64 } from "scichart";
+
+const yValues = dataSeries.getNativeYValues(0);
+const view = isFloat32Vector(wasmContext, yValues)
+    ? vectorToArrayViewF32(yValues, wasmContext)
+    : vectorToArrayViewF64(yValues, wasmContext);
+```
+
 Storing Date & String values in DataSeries
 ------------------------------------------
 
-All DataSeries store 64-bit double precision numeric values. However, if you want to display a date or a string on an axis, you need to do a small conversion first.
+DataSeries store 64-bit double precision numeric values (a TableDataSeries can also store Float32 columns, see above). However, if you want to display a date or a string on an axis, you need to do a small conversion first.
 
 ### Storing Dates on DataSeries in SciChart
 

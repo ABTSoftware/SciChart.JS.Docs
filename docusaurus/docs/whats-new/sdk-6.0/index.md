@@ -209,6 +209,12 @@ Dictionary-encoded **string columns are now a `BaseDataSeries` capability**, so 
 
 `XyTextDataSeries` was reimplemented on top of this, which fixes six long-standing FIFO defects where text and points came apart. See the [migration notes](/whats-new/breaking-changes-v5.2-v6.0/#xytextdataseries-text-is-now-stored-in-a-dictionary-encoded-string-column) — they list one case where you must **keep** an existing workaround.
 
+### Float32 columns in TableDataSeries
+
+A `TableDataSeries` can now store numeric Y columns as **32-bit floats**: pass a `Float32Array`, or set `dataType: ENumericDataType.Float32` on a column. A Float32 column takes half the memory of a Float64 one and resamples faster. It keeps about 7 significant digits, so use it for data that doesn't need more. X values stay Float64. See [Storing Y values as Float32 in a TableDataSeries](/2d-charts/chart-types/data-series-api/data-series-api-overview/#storing-y-values-as-float32-in-a-tabledataseries).
+
+`getNativeYValues()` and other methods that return a native Y vector are now typed `TNumericVector` (`SCRTDoubleVector | SCRTFloatVector`). Existing code still compiles, and series without a Float32 column behave exactly as before. If your code reads a native vector's memory directly (`dataPtr()` with `HEAPF64`), check `isFloat32Vector()` first or use `vectorToArrayViewNumeric()`. The Float64 helpers `vectorToArrayViewF64`, `vectorToWritableArrayViewF64` and `copyToVectorF64` now throw if they are given a Float32 vector, instead of returning wrong values.
+
 ## SciChart Financial Tools improvements
 
 * Fibonacci annotation improvements. Improved line style, added extendStart, extendEnd props (SCJS-2689)
@@ -223,6 +229,7 @@ Selected fixes from the v6.0 cycle.
 
 * SCJS-2596: Thin charts showed gaps on thin lines
 * SCJS-2602: Resampling for OHLC with NaNs was incorrect
+* SCJS-9299: With NaN in the data, `EResamplingMode.Min`, `Mid` and `MinOrMax` drew the wrong mode: `Min` drew `MinOrMax`, `Mid` drew `Min`, and `MinOrMax` drew `Mid`. `MinOrMax` with NaN also kept the point nearest zero rather than the farthest. FIFO series were not affected. A non-FIFO line using one of these modes on data with NaN gaps now draws what the mode describes, so it can look different after upgrading.
 * SCJS-2630: `PolarArcZoomModifier` did not work on a vertical chart
 
 **[Glow and Drop Shadow shader effects](/2d-charts/miscellaneous-apis/glow-and-dro-shadow-shader-effects/)**
