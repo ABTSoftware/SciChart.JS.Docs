@@ -92,10 +92,10 @@ See [Builder API Overview](/2d-charts/builder-api/builder-api-overview/).
 ## Larger datasets with 64-bit WebAssembly
 
 :::info
-Extends the wasm memory limit to 16 GB
+Extends the wasm memory limit to 16 GiB (≈ 17.18 GB)
 :::
 
-v6 adds an optional **64-bit WebAssembly build** (`-sMEMORY64=1`), raising the maximum heap from the wasm32 4 GB ceiling to 16 GB for very large datasets. The wasm64 binaries (`scichart-64.wasm` and its side modules) ship alongside the 32-bit ones and are selected by browser capability; `FeatureDetectionHelper` reports both SIMD and wasm64 support.
+v6 adds an optional **64-bit WebAssembly build** (`-sMEMORY64=1`), raising the maximum heap from the wasm32 4 GiB (≈ 4.29 GB) ceiling to 16 GiB (≈ 17.18 GB) for very large datasets: a theoretical maximum of 1,073,741,824 points in one `XyDataSeries` with double X and Y values. The wasm64 binaries (`scichart-64.wasm` and its side modules) ship alongside the 32-bit ones and are selected by browser capability; `FeatureDetectionHelper` reports both SIMD and wasm64 support.
 
 Memory64 is currently a Chromium-first feature, so the wasm32 build remains the default path everywhere else.
 
