@@ -42,19 +42,13 @@ SciChart holds data series values in the wasm heap as **doubles — 8 bytes per 
 | `XyDataSeries` (X, Y) | 16 | 268,435,456 (2<sup>28</sup>, ≈ 268 million) | 1,073,741,824 (2<sup>30</sup>, ≈ 1.07 billion) |
 | `XyyDataSeries` (X, Y1, Y2) | 24 | 178,956,970 (≈ 179 million) | 715,827,882 (≈ 716 million) |
 | `OhlcDataSeries` (X, O, H, L, C) | 40 | 107,374,182 (≈ 107 million) | 429,496,729 (≈ 429 million) |
+| `TableDataSeries` (1 Y-column) | 16 | 268,435,456 (≈ 268 million) | 1,073,741,824 (≈ 1.07 billion) |
+| `TableDataSeries` (2 Y-columns) | 24 | 178,956,970 (≈ 179 million) | 715,827,882 (≈ 716 million) |
+| `TableDataSeries` (4 Y-columns) | 40 | 107,374,182 (≈ 107 million) | 429,496,729 (≈ 429 million) |
 
-### Many series on one X axis: `TableDataSeries`
-
-`TableDataSeries` stores **one shared X column** plus any number of named Y columns. Numeric columns are doubles, so with *N* numeric Y columns each row costs 8 × (*N* + 1) bytes, against 16 × *N* bytes for *N* separate `XyDataSeries` that each repeat the same X values:
-
-| Numeric Y columns (*N*) | Bytes/row | Max rows in 4 GiB (wasm32) | Max rows in 16 GiB (wasm64) | *N* separate `XyDataSeries` in 16 GiB (points each) |
-|---|---|---|---|---|
-| 1 | 16 | 268,435,456 | 1,073,741,824 | 1,073,741,824 |
-| 2 | 24 | 178,956,970 | 715,827,882 | 536,870,912 |
-| 4 | 40 | 107,374,182 | 429,496,729 | 268,435,456 |
-| 10 | 88 | 48,806,446 | 195,225,786 | 107,374,182 |
-
-In general, max rows = 2<sup>31</sup> / (*N* + 1) in 16 GiB, and 2<sup>29</sup> / (*N* + 1) in 4 GiB. String columns are dictionary-encoded: each adds a 4-byte code per row, plus one copy of each distinct string.
+:::info
+`TableDataSeries` stores one shared X column plus any number of named Y columns. Numeric columns are doubles, so with *N* numeric Y columns each row costs 8 × (*N* + 1) bytes, against 16 × *N* bytes for *N* separate `XyDataSeries` that each repeat the same X values.
+:::
 
 :::tip
 Pass `capacity` when you create a data series you will fill to a known size. Growing a series as you append reallocates and copies it, and while the copy is made the old and new buffers are both held, so the peak can be well above the final size. Reserving capacity up front keeps peak memory close to the data size.
