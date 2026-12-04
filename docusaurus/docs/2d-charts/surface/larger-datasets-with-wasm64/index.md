@@ -126,7 +126,28 @@ new CopyPlugin({
 });
 ```
 
-Only the `.wasm` binaries are served. The wasm64 **loader JS ships inside the `scichart` package** and is bundled with your app like the rest of the library, so there is nothing extra to copy for it.
+The wasm64 build also has a JavaScript loader. Whether you need to serve it depends on how you load SciChart:
+
+| How you load SciChart | The wasm64 loader | What to serve |
+|---|---|---|
+| npm package with a bundler (webpack, Vite, Rollup, esbuild…) | Bundled with your app like the rest of the library, as a separate chunk that loads only when wasm64 is used | Only the `.wasm` binaries |
+| `index.min.js` / `index.min.mjs` from jsDelivr | `index-64.min.js` / `index-64.min.mjs`, next to the bundle on the CDN | Nothing extra: the bundle fetches it from jsDelivr |
+| `index.min.js` / `index.min.mjs`, self-hosted | `index-64.min.js` / `index-64.min.mjs` | That file, **from the same folder as the bundle**, as well as the `.wasm` binaries |
+
+The browser bundle fetches `index-64.min.js` (or `index-64.min.mjs` for `index.min.mjs`) from its own folder, and only when wasm64 is used. Both files are in the `scichart` npm package next to `index.min.js`. You can also include it yourself with a `<script>` tag after `index.min.js`. The bundle then uses that copy and doesn't fetch it again:
+
+```html
+<script src="scichart/index.min.js" crossorigin="anonymous"></script>
+<script src="scichart/index-64.min.js" crossorigin="anonymous"></script>
+```
+
+If wasm64 is enabled but `index-64.min.js` can't be loaded, creating a chart fails with an error that names the file:
+
+:::warning
+**Error**: SciChart: wasm64 is enabled (SciChartDefaults.useWasm64 = Auto) but its JavaScript loader could not be loaded. If you use the browser bundle, serve index-64.min.js (index-64.min.mjs for index.min.mjs) from the same folder as index.min.js…
+:::
+
+Serve the file, or set `SciChartDefaults.useWasm64 = EUseWasm64.Never` to use the 32-bit engine.
 
 ### Configuring URLs
 

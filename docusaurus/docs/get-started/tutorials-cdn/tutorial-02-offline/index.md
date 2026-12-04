@@ -118,6 +118,30 @@ You can use these links to download files:
 Use your version instead of `6.0.0-alpha.193`
 :::
 
+### Optional: the 64-bit (wasm64) engine
+
+To use the [64-bit (Memory64) build](/2d-charts/surface/larger-datasets-with-wasm64/) for datasets beyond the 4 GB wasm32 limit, also download these into the same `scichart` folder:
+
+* https://cdn.jsdelivr.net/npm/scichart@6.0.0-alpha.193/index-64.min.js (the wasm64 loader; it must sit in the same folder as `index.min.js`)
+* https://cdn.jsdelivr.net/npm/scichart@6.0.0-alpha.193/_wasm/scichart-64.wasm
+* https://cdn.jsdelivr.net/npm/scichart@6.0.0-alpha.193/_wasm/scichart-charting3d-64.wasm (in case you need 3D charts)
+
+Then point SciChart at the 64-bit binary and turn wasm64 on before creating any chart:
+
+```js
+const { SciChartSurface, SciChartDefaults, EUseWasm64 } = SciChart;
+
+SciChartSurface.configure({
+  wasmUrl: `scichart/6.0.0-alpha.193/scichart.wasm`,
+  wasmNoSimdUrl: `scichart/6.0.0-alpha.193/scichart-nosimd.wasm`,
+  wasm64Url: `scichart/6.0.0-alpha.193/scichart-64.wasm`,
+});
+// wasm64 where the browser supports it, wasm32 everywhere else
+SciChartDefaults.useWasm64 = EUseWasm64.Auto;
+```
+
+`index.min.js` fetches `index-64.min.js` from its own folder, only when wasm64 is used. If the file is missing, creating a chart fails with an error that names it.
+
 This is the folder structure:
 
 ![](img/0.png)
