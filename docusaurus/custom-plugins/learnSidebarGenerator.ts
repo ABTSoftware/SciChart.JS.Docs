@@ -48,6 +48,7 @@ export const APPLICATION_SECTORS: Record<string, string> = {
     "motorsport-telemetry": "Motorsport",
     "wind-tunnel-testing": "Motorsport",
     "drawdown-and-equity-curve": "Finance and Trading",
+    "high-frequency-trading": "Finance and Trading",
     "market-depth": "Finance and Trading",
     "options-payoff-diagram": "Finance and Trading",
     "volatility-surface": "Finance and Trading",
