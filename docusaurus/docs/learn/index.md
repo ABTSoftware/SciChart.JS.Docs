@@ -84,7 +84,7 @@ For more on terrain, see the [contour plot](/learn/chart-types/cartesian/contour
 
 For the financial chart types themselves (candlestick, OHLC, footprint, Renko, tick and waterfall charts), see [Financial charts](#financial-charts) above.
 
-<LearnGallery slugs={["drawdown-and-equity-curve", "high-frequency-trading", "market-depth", "options-payoff-diagram", "stochastic-oscillator", "volatility-surface", "volume-profile", "vwap"]} />
+<LearnGallery slugs={["drawdown-and-equity-curve", "high-frequency-trading", "market-depth", "market-making", "options-payoff-diagram", "stochastic-oscillator", "volatility-surface", "volume-profile", "vwap"]} />
 
 ### Industrial and energy
 

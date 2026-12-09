@@ -6,6 +6,10 @@ sidebar_position: 4
 
 As previously covered any modification to the DataSeries e.g. via calling [append():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xydataseries.html#append), [insert():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xydataseries.html#insert), [update():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xydataseries.html#update), [remove():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xydataseries.html#removeat) or [clear():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xydataseries.html#clear) will trigger a redraw on the chart.
 
+:::tip Building a trading dashboard?
+Read our guide: [Market making: what market makers do and how they manage risk](/learn/applications/market-making/). Its live dashboard appends quotes, fills, inventory and P&L to linked charts in real time with `fifoCapacity`.
+:::
+
 Redraws are throttled so that a redraw only occurs every 1/60th of a second, no matter how often you update data.
 
 Below we're going to talk about the four modes of DataSeries Realtime updates and how to achieve them in SciChart.js.
