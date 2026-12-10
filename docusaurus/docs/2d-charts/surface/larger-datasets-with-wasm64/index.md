@@ -37,20 +37,20 @@ Both limits are binary units. 4 GiB is 2<sup>32</sup> = 4,294,967,296 bytes (**�
 
 SciChart holds data series values in the wasm heap as **doubles, 8 bytes per value**, by default. So an `XyDataSeries` with double X and Y values costs **16 bytes per point**, and a series type with more values per point costs proportionally more:
 
-| Series | Bytes/point | Max points in 4 GiB (wasm32) | Max points in 16 GiB (wasm64) |
+| Series | Bytes per point (per row for `TableDataSeries`) | Max points in 4 GiB (wasm32) | Max points in 16 GiB (wasm64) |
 |---|---|---|---|
 | `XyDataSeries` (X, Y) | 16 | 268,435,456 (2<sup>28</sup>, ≈ 268 million) | 1,073,741,824 (2<sup>30</sup>, ≈ 1.07 billion) |
 | `XyyDataSeries` (X, Y1, Y2) | 24 | 178,956,970 (≈ 179 million) | 715,827,882 (≈ 716 million) |
 | `OhlcDataSeries` (X, O, H, L, C) | 40 | 107,374,182 (≈ 107 million) | 429,496,729 (≈ 429 million) |
 | `TableDataSeries` (1 Y-column, Float64) | 16 | 268,435,456 (≈ 268 million) | 1,073,741,824 (≈ 1.07 billion) |
-| `TableDataSeries` (2 Y-columns, Float64) | 24 | 178,956,970 (≈ 179 million) | 715,827,882 (≈ 716 million) |
-| `TableDataSeries` (4 Y-columns, Float64) | 40 | 107,374,182 (≈ 107 million) | 429,496,729 (≈ 429 million) |
+| `TableDataSeries` (2 Y-columns, Float64) | 24 | 178,956,970 rows = 357,913,940 data points (≈ 358 million) | 715,827,882 rows = 1,431,655,764 data points (≈ 1.43 billion) |
+| `TableDataSeries` (4 Y-columns, Float64) | 40 | 107,374,182 rows = 429,496,728 data points (≈ 429 million) | 429,496,729 rows = 1,717,986,916 data points (≈ 1.72 billion) |
 | `TableDataSeries` (1 Y-column, Float32) | 12 | 357,913,941 (≈ 358 million) | 1,431,655,765 (≈ 1.43 billion) |
-| `TableDataSeries` (2 Y-columns, Float32) | 16 | 268,435,456 (≈ 268 million) | 1,073,741,824 (≈ 1.07 billion) |
-| `TableDataSeries` (4 Y-columns, Float32) | 24 | 178,956,970 (≈ 179 million) | 715,827,882 (≈ 716 million) |
+| `TableDataSeries` (2 Y-columns, Float32) | 16 | 268,435,456 rows = 536,870,912 data points (≈ 537 million) | 1,073,741,824 rows = 2,147,483,648 data points (≈ 2.15 billion) |
+| `TableDataSeries` (4 Y-columns, Float32) | 24 | 178,956,970 rows = 715,827,880 data points (≈ 716 million) | 715,827,882 rows = 2,863,311,528 data points (≈ 2.86 billion) |
 
 :::info
-`TableDataSeries` stores one shared X column plus any number of named Y columns. Numeric columns are doubles by default, so with *N* numeric Y columns each row costs 8 × (*N* + 1) bytes, against 16 × *N* bytes for *N* separate `XyDataSeries` that each repeat the same X values. Y columns can also be stored as Float32, 4 bytes per value, so a row costs 8 + 4 × *N* bytes. X is always a double. See [The TableDataSeries](/2d-charts/chart-types/data-series-api/table-data-series/#memory-and-float32-columns).
+`TableDataSeries` stores one shared X column plus any number of named Y columns. Numeric columns are doubles by default, so with *N* numeric Y columns each row costs 8 × (*N* + 1) bytes, against 16 × *N* bytes for *N* separate `XyDataSeries` that each repeat the same X values. Y columns can also be stored as Float32, 4 bytes per value, so a row costs 8 + 4 × *N* bytes. X is always a double. A row holds one data point per Y column, so a table of *R* rows and *N* Y columns holds *R* × *N* data points. See [The TableDataSeries](/2d-charts/chart-types/data-series-api/table-data-series/#memory-and-float32-columns).
 :::
 
 :::tip
