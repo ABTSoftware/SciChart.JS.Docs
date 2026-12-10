@@ -77,7 +77,7 @@ Besides the options below, `TableDataSeries` accepts the [IBaseDataSeriesOptions
 | `columns` | Tabular | The columns, as [ITableColumn](#itablecolumn-column-options) objects. All columns must have the same length |
 | `xValues` | Both | X values. In the tabular shape they default to the row index |
 | `yValuesArray` | Columnar | One array of Y values per column |
-| `valueDataTypes` | Columnar | Float64 or Float32 storage per Y array. See [Memory and Float32 columns](#memory-and-float32-columns) |
+| `valueDataTypes` | Columnar | From v6.1. Float64 or Float32 storage per Y array. See [Memory and Float32 columns](#memory-and-float32-columns) |
 | `resamplingModes` | Both | A resampling mode per numeric column, in `valueNames` order. Default: `EResamplingMode.Auto` |
 
 <details>
@@ -124,7 +124,7 @@ interface ITableDataSeriesOptions extends IBaseDataSeriesOptions {
 | `name` | The column name. Renderable series, the row API and the read methods address the column by it |
 | `values` | The values: numbers for a numeric column, strings for a string column. They are copied into the data series |
 | `type` | Optional. What the values mean, as an [EColumnType](#ecolumntype-column-types). It also sets the default text format, and lets you declare an empty string column |
-| `dataType` | Optional, numeric columns only. Float64 (the default) or Float32 storage. See [Memory and Float32 columns](#memory-and-float32-columns) |
+| `dataType` | Optional, numeric columns only, from v6.1. Float64 (the default) or Float32 storage. See [Memory and Float32 columns](#memory-and-float32-columns) |
 
 <details>
 <summary>The ITableColumn interface, with its TSDoc</summary>
@@ -218,7 +218,7 @@ Every change redraws the charts that use the data series. `fifoCapacity` works a
 
 Because X is stored once, a `TableDataSeries` with *N* numeric Float64 columns uses 8 × (*N* + 1) bytes per row, against 16 × *N* bytes for *N* separate `XyDataSeries`. For the largest number of points you can store, see [Larger Datasets with 64-bit WebAssembly](/2d-charts/surface/larger-datasets-with-wasm64/#how-much-more-data-can-you-load).
 
-A numeric Y column can also be stored as **32-bit floats**, which halves its memory. Pass a `Float32Array`, or set `dataType: ENumericDataType.Float32` on the column (`valueDataTypes` in the columnar shape). A Float32 value keeps about 7 significant digits, and X values are always Float64. See [Storing Y values as Float32 in a TableDataSeries](/2d-charts/chart-types/data-series-api/data-series-api-overview/#storing-y-values-as-float32-in-a-tabledataseries).
+From SciChart.js v6.1, a numeric Y column can also be stored as **32-bit floats**, which halves its memory. Pass a `Float32Array`, or set `dataType: ENumericDataType.Float32` on the column (`valueDataTypes` in the columnar shape). A Float32 value keeps about 7 significant digits, and X values are always Float64. See [Storing Y values as Float32 in a TableDataSeries](/2d-charts/chart-types/data-series-api/data-series-api-overview/#storing-y-values-as-float32-in-a-tabledataseries).
 
 String columns are dictionary-encoded: each row stores a 4-byte code, and each distinct string is stored once.
 

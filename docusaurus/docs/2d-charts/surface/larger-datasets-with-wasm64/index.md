@@ -45,12 +45,12 @@ SciChart holds data series values in the wasm heap as **doubles, 8 bytes per val
 | `TableDataSeries` (1 Y-column, Float64) | 16 | 2<sup>28</sup>, ≈ 268 million | 2<sup>30</sup>, ≈ 1.07 billion |
 | `TableDataSeries` (2 Y-columns, Float64) | 24 | ≈ 179 million rows, ≈ 358 million data points | ≈ 716 million rows, ≈ 1.43 billion data points |
 | `TableDataSeries` (4 Y-columns, Float64) | 40 | ≈ 107 million rows, ≈ 429 million data points | ≈ 429 million rows, ≈ 1.72 billion data points |
-| `TableDataSeries` (1 Y-column, Float32) | 12 | ≈ 358 million | ≈ 1.43 billion |
-| `TableDataSeries` (2 Y-columns, Float32) | 16 | ≈ 268 million rows, ≈ 537 million data points | ≈ 1.07 billion rows, ≈ 2.15 billion data points |
-| `TableDataSeries` (4 Y-columns, Float32) | 24 | ≈ 179 million rows, ≈ 716 million data points | ≈ 716 million rows, ≈ 2.86 billion data points |
+| `TableDataSeries` (1 Y-column, Float32, v6.1) | 12 | ≈ 358 million | ≈ 1.43 billion |
+| `TableDataSeries` (2 Y-columns, Float32, v6.1) | 16 | ≈ 268 million rows, ≈ 537 million data points | ≈ 1.07 billion rows, ≈ 2.15 billion data points |
+| `TableDataSeries` (4 Y-columns, Float32, v6.1) | 24 | ≈ 179 million rows, ≈ 716 million data points | ≈ 716 million rows, ≈ 2.86 billion data points |
 
 :::info
-`TableDataSeries` stores one shared X column plus any number of named Y columns. Numeric columns are doubles by default, so with *N* numeric Y columns each row costs 8 × (*N* + 1) bytes, against 16 × *N* bytes for *N* separate `XyDataSeries` that each repeat the same X values. Y columns can also be stored as Float32, 4 bytes per value, so a row costs 8 + 4 × *N* bytes. X is always a double. A row holds one data point per Y column, so a table of *R* rows and *N* Y columns holds *R* × *N* data points. See [The TableDataSeries](/2d-charts/chart-types/data-series-api/table-data-series/#memory-and-float32-columns).
+`TableDataSeries` stores one shared X column plus any number of named Y columns. Numeric columns are doubles by default, so with *N* numeric Y columns each row costs 8 × (*N* + 1) bytes, against 16 × *N* bytes for *N* separate `XyDataSeries` that each repeat the same X values. From v6.1, Y columns can also be stored as Float32, 4 bytes per value, so a row costs 8 + 4 × *N* bytes. X is always a double. A row holds one data point per Y column, so a table of *R* rows and *N* Y columns holds *R* × *N* data points. See [The TableDataSeries](/2d-charts/chart-types/data-series-api/table-data-series/#memory-and-float32-columns).
 :::
 
 :::tip

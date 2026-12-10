@@ -200,20 +200,38 @@ console.log(`YRange: ${yRange.toString()}`);
 Storing Y values as Float32 in a TableDataSeries
 -----------------------------------------------
 
-A [TableDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/tabledataseries.html) can store any of its numeric Y columns as 32-bit floats instead of 64-bit doubles. A Float32 column takes **half the memory** and resamples faster, which matters for big-data charts with millions of points. Pass a `Float32Array` and the column is stored as Float32:
+:::info Coming in SciChart.js v6.1
+Float32 columns are not in v6.0.x. They will be available from SciChart.js v6.1.
+:::
+
+A [TableDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/tabledataseries.html) can store any of its numeric Y columns as 32-bit floats instead of 64-bit doubles. A Float32 column takes **half the memory** and resamples faster, which matters for big-data charts with millions of points. Each column is stored in the type of the array you pass: a `Float32Array` gives a Float32 column, and a `Float64Array` (or a plain array) gives a Float64 one. Fill a typed array directly rather than building a `number[]` and converting it, which allocates and copies the data a second time. One data series can mix both types:
 
 ```ts
 import { TableDataSeries, ENumericDataType } from "scichart";
 
-// Columnar shape: a Float32Array makes that column Float32
+const count = 1_000_000;
+const xValues = new Float64Array(count);
+const temperatures = new Float32Array(count); // stored as Float32
+const pressures = new Float64Array(count); // stored as Float64
+for (let i = 0; i < count; i++) {
+    xValues[i] = i;
+    temperatures[i] = 20 + 5 * Math.sin(i * 0.001);
+    pressures[i] = 1013 + 10 * Math.cos(i * 0.001);
+}
+
+// Columnar shape: each Y array's type sets its column's storage
 const dataSeries = new TableDataSeries(wasmContext, {
     xValues,
-    yValuesArray: [Float32Array.from(yValues)]
+    yValuesArray: [temperatures, pressures],
+    valueNames: ["temperature", "pressure"]
 });
 
-// Tabular shape: set dataType on the column
+// Tabular shape: the same, or set dataType to choose the storage explicitly
 const tableSeries = new TableDataSeries(wasmContext, {
-    columns: [{ name: "temperature", values: temperatures, dataType: ENumericDataType.Float32 }]
+    columns: [
+        { name: "temperature", values: temperatures, dataType: ENumericDataType.Float32 },
+        { name: "pressure", values: pressures, dataType: ENumericDataType.Float64 }
+    ]
 });
 ```
 
