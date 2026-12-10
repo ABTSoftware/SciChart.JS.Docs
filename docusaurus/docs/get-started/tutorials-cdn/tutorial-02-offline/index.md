@@ -108,11 +108,11 @@ Second, we need to create `scichart` folder and download `index.min.js`, `scicha
 
 You can use these links to download files:
 
-* https://cdn.jsdelivr.net/npm/scichart@6.0.0-alpha.193/index.min.js
-* https://cdn.jsdelivr.net/npm/scichart@6.0.0-alpha.193/_wasm/scichart.wasm
-* https://cdn.jsdelivr.net/npm/scichart@6.0.0-alpha.193/_wasm/scichart-nosimd.wasm
-* https://cdn.jsdelivr.net/npm/scichart@6.0.0-alpha.193/_wasm/scichart-charting3d.wasm (in case you need 3D charts)
-* https://cdn.jsdelivr.net/npm/scichart@6.0.0-alpha.193/_wasm/scichart-charting3d-nosimd.wasm (in case you need 3D charts)
+* https://cdn.jsdelivr.net/npm/scichart@6/index.min.js
+* https://cdn.jsdelivr.net/npm/scichart@6/_wasm/scichart.wasm
+* https://cdn.jsdelivr.net/npm/scichart@6/_wasm/scichart-nosimd.wasm
+* https://cdn.jsdelivr.net/npm/scichart@6/_wasm/scichart-charting3d.wasm (in case you need 3D charts)
+* https://cdn.jsdelivr.net/npm/scichart@6/_wasm/scichart-charting3d-nosimd.wasm (in case you need 3D charts)
 
 :::tip
 Use your version instead of `6.0.0-alpha.193`
@@ -122,9 +122,9 @@ Use your version instead of `6.0.0-alpha.193`
 
 To use the [64-bit (Memory64) build](/2d-charts/surface/larger-datasets-with-wasm64/) for datasets beyond the 4 GB wasm32 limit, also download these into the same `scichart` folder:
 
-* https://cdn.jsdelivr.net/npm/scichart@6.0.0-alpha.193/index-64.min.js (the wasm64 loader; it must sit in the same folder as `index.min.js`)
-* https://cdn.jsdelivr.net/npm/scichart@6.0.0-alpha.193/_wasm/scichart-64.wasm
-* https://cdn.jsdelivr.net/npm/scichart@6.0.0-alpha.193/_wasm/scichart-charting3d-64.wasm (in case you need 3D charts)
+* https://cdn.jsdelivr.net/npm/scichart@6/index-64.min.js (the wasm64 loader; it must sit in the same folder as `index.min.js`)
+* https://cdn.jsdelivr.net/npm/scichart@6/_wasm/scichart-64.wasm
+* https://cdn.jsdelivr.net/npm/scichart@6/_wasm/scichart-charting3d-64.wasm (in case you need 3D charts)
 
 Then point SciChart at the 64-bit binary and turn wasm64 on before creating any chart:
 
