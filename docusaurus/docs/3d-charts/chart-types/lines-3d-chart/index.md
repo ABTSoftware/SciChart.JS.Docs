@@ -13,6 +13,9 @@ Examples for the Lines 3D Chart can be found in the SciChart.js Demo app which c
 
 3D Line Charts are provided by the [PointLineRenderableSeries3D:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/pointlinerenderableseries3d.html) type. This draws line segments from X,Y,Z data in the 3D world, with an optional point-marker. Charts can be static or dynamic, and updated in real-time if required.
 
+:::tip Drawing airflow or other flow fields? Read our guide: [Wind tunnel testing: how it works and how to read airflow data](/learn/applications/wind-tunnel-testing/). Its live example draws streamlines around a 3D car model as one `PointLineRenderableSeries3D`, coloured per point by speed or turbulence, with vortex-core isosurfaces and a wake-plane heatmap.
+:::
+
 <ChartFromSciChartDemo src="https://www.scichart.com/demo/iframe/javascript-3d-point-line-chart" title="3D Point Lines Chart" description="showing how to draw a Waterfall chart in 3D using SciChart.js" />
 
 The [PointLineRenderableSeries3D:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/pointlinerenderableseries3d.html) requires X,Y,Z data to render, stored in an [XyzDataSeries3D:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xyzdataseries3d.html). This series supports an optional pointmarker of multiple types, including:

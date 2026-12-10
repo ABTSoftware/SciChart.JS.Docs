@@ -16,6 +16,10 @@ $ yarn start
 
 This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
 
+### Live snippet regression test
+
+With the docs server running, run `npx playwright install chromium --only-shell` once, then `npm run test:live-snippets`. Set `SCICHART_DOCS_URL` to the docs base URL if the server is using a different port or path.
+
 ### Build
 
 ```

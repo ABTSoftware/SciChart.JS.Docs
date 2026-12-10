@@ -1,19 +1,24 @@
-import { baseUrl } from "@site/config";
 import { CodePenLauncher } from "./CodePenLauncher";
 import { libraryVersion } from "scichart";
 import { useEffect, useState } from "react";
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import financialToolsPackage from "scichart-financial-tools/package.json";
 
-const USE_LOCAL_PACKAGE = false; // for testing purposes
-
 // scichart-financial-tools is versioned on its own (e.g. 6.0.14 beside scichart 6.0.15): use its installed version
 const financialToolsVersion: string = financialToolsPackage.version;
+
+// Financial Tools bundles its own SciChart. Use that runtime's version for WASM in both previews.
+const SCICHART_BOOTSTRAP = `<script type="module">
+    import { SciChartSurface, SciChartDefaults } from "scichart";
+    SciChartSurface.UseCommunityLicense();
+    SciChartSurface.loadWasmFromCDN();
+    SciChartDefaults.performanceWarnings = false;
+</script>`;
 
 // SciTrader (scichart-scitrader) has no browser bundle yet, so it loads from jsDelivr's "+esm" build.
 // That build imports its peers from pinned jsDelivr URLs, which the import map below points at the
 // scichart-financial-tools browser bundle, so the page has one copy of SciChart. That bundle includes
-// SciChart; SciChartSurface.useWasmFromCDN() loads the WebAssembly for that same version.
+// SciChart; the bootstrap loads the WebAssembly for that same version.
 // If you change SCITRADER_VERSION, re-check which URLs its +esm build imports:
 // https://cdn.jsdelivr.net/npm/scichart-scitrader@<version>/+esm
 const SCITRADER_VERSION = "0.0.4";
@@ -189,33 +194,12 @@ const getImportMap = (includeFinTools?: boolean, includeSciTrader?: boolean, inc
         return imports.join(",\n\t\t\t\t\t\t");
     }
 
-    if (USE_LOCAL_PACKAGE) { // for testing purposes
-        if (!includeFinTools) {
-            imports.push(
-                `"scichart": "${baseUrl}scichart.browser.js"`
-            )
-        }
-        if (includeFinTools) {
-            imports.push(
-                `"scichart": "${baseUrl}scichart-financial-tools.browser.js"`,
-                `"scichart-financial-tools": "${baseUrl}scichart-financial-tools.browser.js"`,
-            );
-        } 
-    } else {
-        if (!includeFinTools) {
-            imports.push(
-                `"scichart": "https://cdn.jsdelivr.net/npm/scichart@${libraryVersion}/_glue/scichart.browser.mjs?v=${libraryVersion}"`
-            )
-        }
-        if (includeFinTools) {
-            imports.push(
-                `"scichart": "https://cdn.jsdelivr.net/npm/scichart-financial-tools@${financialToolsVersion}/scichart-financial-tools.browser.mjs?v=${financialToolsVersion}"`,
-                `"scichart-financial-tools": "https://cdn.jsdelivr.net/npm/scichart-financial-tools@${financialToolsVersion}/scichart-financial-tools.browser.mjs?v=${financialToolsVersion}"`
-            );
-        } 
+    if (!includeFinTools) {
+        return `"scichart": "https://cdn.jsdelivr.net/npm/scichart@${libraryVersion}/_glue/scichart.browser.mjs?v=${libraryVersion}"`;
     }
 
-    return imports.join(",\n\t\t\t\t\t\t");
+    const financialToolsBundle = `https://cdn.jsdelivr.net/npm/scichart-financial-tools@${financialToolsVersion}/scichart-financial-tools.browser.mjs?v=${financialToolsVersion}`;
+    return `"scichart": "${financialToolsBundle}",\n"scichart-financial-tools": "${financialToolsBundle}"`;
 };
 
 const getIframeSrc = (htmlTemplate: string, jsUrl: string, cssUrl: string, htmlType: EHtmlType, includeFinTools?: boolean, inlineJs?: string, includeSciTrader?: boolean, includeReact?: boolean) => {
@@ -236,22 +220,7 @@ const getIframeSrc = (htmlTemplate: string, jsUrl: string, cssUrl: string, htmlT
             }
         </script>
         ${includeSciTrader ? `<link rel="stylesheet" href="${SCITRADER_CSS}">` : ""}
-        <script type="module">
-            import {SciChartSurface, SciChartDefaults} from "scichart";
-
-            SciChartSurface.UseCommunityLicense();
-
-            // From v6 one wasm module serves both 2D and 3D, and its side modules (charting3d) are
-            // fetched lazily from the same directory. Do not also call SciChart3DSurface.configure()
-            // here - in v6 the second call overwrites the first.
-            ${includeSciTrader
-                ? `SciChartSurface.useWasmFromCDN(); // matches the SciChart version in the bundle`
-                : `SciChartSurface.configure({
-                wasmUrl: "${baseUrl}scichart.wasm",
-                wasmNoSimdUrl: "${baseUrl}scichart-nosimd.wasm"
-            });`}
-            SciChartDefaults.performanceWarnings = false;
-        </script>
+        ${SCICHART_BOOTSTRAP}
         ${inlineJs ? `<script type="module">${inlineJs}</script>` : `<script type="module" src=${jsUrl}.js></script>`}
         ${cssUrl ? `<link rel="stylesheet" type="text/css" href="${cssUrl}">` : ""}
         <style>
@@ -302,7 +271,6 @@ const getSandboxSrc = (htmlTemplate: string, htmlType: EHtmlType, includeFinTool
     if (htmlType === EHtmlType.WithResult) {
         height = `calc(100vh - 20px)`;
     }
-    const libraryVersionMajor = libraryVersion.split(".")[0];
     return `
     <html lang="en-us">
         <head>
@@ -317,14 +285,7 @@ const getSandboxSrc = (htmlTemplate: string, htmlType: EHtmlType, includeFinTool
                     }
             </script>
             ${includeSciTrader ? `<link rel="stylesheet" href="${SCITRADER_CSS}">` : ""}
-            <script type="module">
-                import {SciChartSurface, SciChartDefaults} from "scichart";
-
-                SciChartSurface.UseCommunityLicense();
-                // Load the WebAssembly from jsDelivr, matching the SciChart version in use
-                SciChartSurface.useWasmFromCDN();
-                SciChartDefaults.performanceWarnings = false;
-            </script>
+            ${SCICHART_BOOTSTRAP}
 
             <style>
                 iframe { border: 0; }

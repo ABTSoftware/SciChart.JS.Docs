@@ -46,6 +46,7 @@ export const APPLICATION_SECTORS: Record<string, string> = {
     spirometry: "Medical",
     ultrasound: "Medical",
     "motorsport-telemetry": "Motorsport",
+    "wind-tunnel-testing": "Motorsport",
     "drawdown-and-equity-curve": "Finance and Trading",
     "market-depth": "Finance and Trading",
     "options-payoff-diagram": "Finance and Trading",

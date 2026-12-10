@@ -198,6 +198,7 @@ The [TypeDoc documentation for SciChart.js can be found here:blue_book:](https:/
     - [VWAP Indicator: Formula, Calculation and How to Read It](/learn/applications/vwap)
     - [How to Read Weather Radar: What the Colours Mean (Interactive)](/learn/applications/weather-radar)
     - [Well Log Interpretation: How to Read a Well Log (Interactive Example)](/learn/applications/well-log)
+    - [Wind Tunnel Testing: How It Works and How to Read Airflow Data](/learn/applications/wind-tunnel-testing)
 - **What's New?**
   - [What's New in SciChart.js SDK v6.0](/whats-new/sdk-6.0)
   - [What's New in SciChart.js SDK v5.2](/whats-new/sdk-5.2)
