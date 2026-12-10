@@ -74,7 +74,7 @@ If you are near the limit, it is worth checking first whether you need the data 
 
 * **Slower per operation, by roughly 10%.** Our own testing measured under 10%, and some workloads showed no difference. Elsewhere, the Emscripten benchmarks under V8 [averaged about 10%](https://github.com/WebAssembly/memory64/issues/31), and [SpiderMonkey reports rare cases up to 2×](https://spidermonkey.dev/blog/2025/01/15/is-memory64-actually-worth-using.html). Most of the cost is bounds checks that wasm32 can skip. **Benchmark your own scenario**, and don't enable wasm64 for speed.
 * **Narrower browser support.** Chromium 133+ and Firefox 134+ have it; Safari does not. Ensure you serve all the `*.wasm` binaries, so SciChart can detect what your browser supports and fall back.
-* **An extra binary to deploy, and a slightly larger one.** `scichart-64.wasm` is a separate, non-interchangeable file. It is **not** contained within `scichart.wasm`, and a missing one is the most common cause of a wasm64 load failure. Memory64 builds also carry [roughly 10–15% more code](https://github.com/WebAssembly/memory64/issues/31), from the extra bounds checks and wider data structures.
+* **An extra binary to deploy.** `scichart-64.wasm` is a separate, non-interchangeable file. It is **not** contained within `scichart.wasm`, and a missing one is the most common cause of a wasm64 load failure.
 
 ## How wasm64 interacts with SIMD
 
