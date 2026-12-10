@@ -184,7 +184,10 @@ async function highFrequencyTradingChart(divElementId) {
         MouseWheelZoomModifier,
         ZoomPanModifier,
         ZoomExtentsModifier,
-        EXyDirection
+        EXyDirection,
+        CustomChartModifier2D,
+        translateFromCanvasToSeriesViewRect,
+        DpiHelper
     } = SciChart;
     // or, for npm, import { SciChartSurface, ... } from "scichart"
 
@@ -231,6 +234,72 @@ async function highFrequencyTradingChart(divElementId) {
         return `${+ns.toPrecision(3)} ns`;
     };
     const fmt = (value) => Math.round(value).toLocaleString("en-GB");
+    // Time of day to the nanosecond, e.g. 09:58:12.123456789, from nanoseconds after the session start
+    const clock = (ns) => {
+        const seconds = Math.floor(ns / 1e9);
+        const start = new Date(SESSION_START * 1000 + seconds * 1000).toISOString().slice(11, 19);
+        return `${start}.${String(Math.round(ns - seconds * 1e9)).padStart(9, "0")}`;
+    };
+    // The best bid and ask at a moment, from the list of quote changes
+    const quoteAt = (t) => {
+        const i = Math.max(0, firstAtOrAfter(quotes.time, t + 1) - 1);
+        return { bid: quotes.bid[i] * TICK, ask: quotes.ask[i] * TICK };
+    };
+
+    // --- A custom chart modifier that shows an HTML tooltip ---
+    // SciChart calls modifierMouseMove for every mouse move over the chart. This one turns the mouse position into
+    // data values with the axes' coordinate calculators, asks describe() for some HTML, and shows it in a styled
+    // div next to the cursor. Because the HTML is yours, the tooltip can show anything: here, details that aren't in
+    // the chart's data series at all, such as the gap since the previous message.
+    // CustomChartModifier2D is the base class for your own modifiers.
+    class HtmlTooltipModifier extends CustomChartModifier2D {
+        container;
+        describe;
+        tip = document.createElement("div");
+        constructor(container, describe) {
+            super();
+            this.container = container;
+            this.describe = describe;
+            this.tip.style.cssText =
+                "position:absolute; display:none; pointer-events:none; z-index:10; padding:6px 10px; border-radius:6px;" +
+                "background:rgba(14,22,44,0.94); border:1px solid #50C7E066; box-shadow:0 2px 8px rgba(0,0,0,0.4);" +
+                "color:#ffffff; font:13px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;" +
+                "font-variant-numeric:tabular-nums; white-space:nowrap;";
+            container.style.position = "relative";
+            container.append(this.tip);
+        }
+        modifierMouseMove(args) {
+            super.modifierMouseMove(args);
+            const surface = this.parentSurface;
+            // Mouse positions are in canvas pixels; the coordinate calculators work inside the plot area
+            const point = translateFromCanvasToSeriesViewRect(args.mousePoint, surface.seriesViewRect);
+            if (!point) return this.hide();
+            const xCalc = surface.xAxes.get(0).getCurrentCoordinateCalculator();
+            const yCalc = surface.yAxes.get(0).getCurrentCoordinateCalculator();
+            const html = this.describe({ point, xCalc, yCalc, x: xCalc.getDataValue(point.x), y: yCalc.getDataValue(point.y) });
+            if (!html) return this.hide();
+            this.tip.innerHTML = html;
+            this.tip.style.display = "block";
+            // Canvas pixels to CSS pixels; keep the tooltip inside the chart, flipping it left of the cursor if needed
+            const left = args.mousePoint.x / DpiHelper.PIXEL_RATIO;
+            const top = args.mousePoint.y / DpiHelper.PIXEL_RATIO;
+            const fitsRight = left + 16 + this.tip.offsetWidth < this.container.clientWidth;
+            this.tip.style.left = `${fitsRight ? left + 16 : left - 16 - this.tip.offsetWidth}px`;
+            this.tip.style.top = `${Math.max(0, Math.min(top + 12, this.container.clientHeight - this.tip.offsetHeight))}px`;
+        }
+        modifierMouseLeave(args) {
+            super.modifierMouseLeave(args);
+            this.hide();
+        }
+        hide() {
+            this.tip.style.display = "none";
+        }
+        onDetach() {
+            super.onDetach();
+            this.tip.remove();
+        }
+    }
+    const row = (label, value) => `<div><span style="opacity:0.7">${label}</span> ${value}</div>`;
 
     // --- Two charts, one above the other, sharing the time axis ---
     const theme = new SciChartJsNavyTheme();
@@ -268,7 +337,25 @@ async function highFrequencyTradingChart(divElementId) {
             fill: "#50C7E099"
         })
     );
-    rate.sciChartSurface.chartModifiers.add(...zoomModifiers(), new CursorModifier({ showTooltip: true, showYLine: false }));
+    // The tooltip shows the bin under the mouse: when it starts, how wide it is, and what it holds
+    let binning = { from: 0, width: 1 };
+    rate.sciChartSurface.chartModifiers.add(
+        ...zoomModifiers(),
+        new CursorModifier({ showTooltip: false, showYLine: false, showAxisLabels: false }),
+        new HtmlTooltipModifier(ui.rateDiv, ({ x }) => {
+            const start = binning.from + Math.floor((x - binning.from) / binning.width) * binning.width;
+            const end = start + binning.width;
+            if (start < 0 || start >= SESSION_NS) return null;
+            const count = countBetween(time, start, end);
+            return (
+                `<div style="font-weight:600">${fmt((count * 1e9) / binning.width)} messages/s</div>` +
+                row("From", clock(start)) +
+                row("Bin width", formatDuration(binning.width)) +
+                row("Messages", fmt(count)) +
+                row("Trades", fmt(countBetween(tradeTimes, start, end)))
+            );
+        })
+    );
 
     // Bottom chart: every message, by price, and the best bid and ask
     const events = await SciChartSurface.create(ui.eventsDiv, { theme, title: "Order book messages by price", titleStyle: { fontSize: 15 } });
@@ -300,16 +387,63 @@ async function highFrequencyTradingChart(divElementId) {
             pointMarker: new EllipsePointMarker(wasm, { width: size, height: size, fill, stroke: fill, strokeThickness: 1 })
         });
     };
+    const STYLE = [
+        { name: "Add order", colour: "#50C7E0" },
+        { name: "Cancel order", colour: "#F48420" },
+        { name: "Trade", colour: "#FFFFFF" }
+    ]; // indexed by message type: ADD, CANCEL, TRADE
+    const messageSeries = [
+        messages(byType[ADD], STYLE[ADD].name, STYLE[ADD].colour, 5),
+        messages(byType[CANCEL], STYLE[CANCEL].name, STYLE[CANCEL].colour, 5),
+        messages(byType[TRADE], STYLE[TRADE].name, STYLE[TRADE].colour, 7)
+    ];
     events.sciChartSurface.renderableSeries.add(
-        messages(byType[ADD], "Add order", "#50C7E0", 5),
-        messages(byType[CANCEL], "Cancel order", "#F48420", 5),
+        messageSeries[ADD],
+        messageSeries[CANCEL],
         quoteLine(quotes.bid, "Best bid", "#26a69a"),
         quoteLine(quotes.ask, "Best ask", "#ef5350"),
-        messages(byType[TRADE], "Trade", "#FFFFFF", 7)
+        messageSeries[TRADE]
     );
+
+    // The tooltip finds the message nearest the mouse, within 8 pixels, straight from the sorted arrays: a binary
+    // search for the time window under the mouse, then a scan of just those messages. Hidden types are skipped.
+    const nearestMessage = ({ point, xCalc, yCalc }) => {
+        const radius = 8 * DpiHelper.PIXEL_RATIO;
+        const from = xCalc.getDataValue(point.x - radius);
+        const to = xCalc.getDataValue(point.x + radius);
+        let best = -1;
+        let bestDistance = radius * radius;
+        let nearby = 0;
+        for (let i = firstAtOrAfter(time, from), scanned = 0; i < time.length && time[i] <= to && scanned < 200000; i++, scanned++) {
+            if (!messageSeries[type[i]].isVisible) continue;
+            const dx = xCalc.getCoordinate(time[i]) - point.x;
+            const dy = yCalc.getCoordinate(price[i]) - point.y;
+            const distance = dx * dx + dy * dy;
+            if (distance > radius * radius) continue;
+            nearby++;
+            if (distance < bestDistance) {
+                best = i;
+                bestDistance = distance;
+            }
+        }
+        return { index: best, nearby };
+    };
     events.sciChartSurface.chartModifiers.add(
         ...zoomModifiers(),
-        new CursorModifier({ showTooltip: true }),
+        new CursorModifier({ showTooltip: false, showAxisLabels: false }),
+        new HtmlTooltipModifier(ui.eventsDiv, (hit) => {
+            const { index: i, nearby } = nearestMessage(hit);
+            if (i < 0) return null;
+            const { name, colour } = STYLE[type[i]];
+            const quote = quoteAt(time[i]);
+            return (
+                `<div style="font-weight:600"><span style="color:${colour}">●</span> ${name} at ${price[i].toFixed(2)}</div>` +
+                row("Time", clock(time[i])) +
+                row("Best bid / ask", `${quote.bid.toFixed(2)} / ${quote.ask.toFixed(2)}`) +
+                (i > 0 ? row("Since the previous message", formatDuration(time[i] - time[i - 1])) : "") +
+                (nearby > 1 ? row("Messages under the cursor", fmt(nearby)) : "")
+            );
+        }),
         new LegendModifier({ showCheckboxes: true, placement: ELegendPlacement.TopRight })
     );
 
@@ -346,6 +480,7 @@ async function highFrequencyTradingChart(divElementId) {
         }
         rateSeries.clear();
         rateSeries.appendRange(xs, ys);
+        binning = { from, width };
 
         const all = countBetween(time, from, to);
         const trades = countBetween(tradeTimes, from, to);

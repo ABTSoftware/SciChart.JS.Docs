@@ -71,9 +71,9 @@ datePublished: 2026-12-09
 
 **High-frequency trading** (HFT) is automated trading in which computer programs send, change and cancel very large numbers of orders within microseconds, usually from servers placed next to the exchange's matching engine. HFT firms hold positions for very short periods, often seconds or less, and aim to end the day with almost no position, earning small amounts on a very large number of trades.
 
-![Two dark navy charts sharing a time axis across one simulated trading session from 09:30 to 16:00: a message rate chart along the top with a low steady level and three dozen tall narrow spikes, and below it about two million order messages plotted by price, a band of blue adds, orange cancels and white trades that drifts from about 50.40 down to about 48.30 and back up to 48.90](/img/learn/high-frequency-trading-og.png)
+![Two dark navy charts sharing a time axis, zoomed in to about three seconds of a simulated trading session around 09:58:12: a message rate chart along the top that jumps from almost nothing to between 10,000 and 40,000 messages a second for just over a second, and below it the order messages by price, with scattered blue adds and orange cancels, a teal best bid and red best ask stepping up from about 49.85 and 49.87 to 49.88 and 49.90, a few white trades, and two dense rows of messages at price levels just below the best bid that move up a tick when the bid does](/img/learn/high-frequency-trading-og.png)
 
-*A full trading session of simulated order book messages: the message rate above, and every add, cancel and trade by price below. Each spike is a burst of quote stuffing. [Try the interactive version](#how-to-create-a-high-frequency-trading-chart-in-javascript-react-or-angular).*
+*One burst of quote stuffing in a simulated trading session, about three seconds wide: the message rate above, and every add, cancel and trade by price below. The dense rows are tens of thousands of orders added and cancelled at two price levels behind the best bid, with no trades. [Try the interactive version](#how-to-create-a-high-frequency-trading-chart-in-javascript-react-or-angular).*
 
 :::tip Key takeaways
 - HFT firms compete on speed. They react to market data in microseconds, from servers inside the exchange's data centre.
@@ -176,17 +176,17 @@ HFT data is large (millions of messages a day for one share), uneven (a quiet mi
 
 | Question | Chart | What it shows |
 | --- | --- | --- |
-| How busy is the market, and where are the bursts? | Message rate (a histogram of messages per bin over time) | Activity through the day; bursts as spikes |
-| What exactly happened in that burst? | Message scatter (every add, cancel and trade by price and time) | Where orders went, and whether anything traded |
+| How busy is the market, and where are the bursts? | Message rate (a [histogram](/learn/chart-types/cartesian/histogram/) of messages per bin over time; top chart in the [demo below](#how-to-create-a-high-frequency-trading-chart-in-javascript-react-or-angular)) | Activity through the day; bursts as spikes |
+| What exactly happened in that burst? | Message scatter (a [scatter plot](/learn/chart-types/cartesian/scatter-plot/) of every add, cancel and trade by price and time; bottom chart in the [demo below](#how-to-create-a-high-frequency-trading-chart-in-javascript-react-or-angular)) | Where orders went, and whether anything traded |
 | Where is liquidity resting, and where did it vanish? | [Order book heatmap](/learn/applications/market-depth/) | Resting size by price over time |
 | How did trades build each bar? | [Tick chart](/learn/chart-types/cartesian/tick-chart/) and [footprint chart](/learn/chart-types/cartesian/footprint-chart/) | Bars by trade count; buying and selling at each price |
-| How fast is our own system? | Latency histogram on a [log scale](/learn/axes-and-scales/log-scale-graph/) | The spread of tick-to-trade times, including the slow tail |
+| How fast is our own system? | Latency [histogram](/learn/chart-types/cartesian/histogram/) on a [log scale](/learn/axes-and-scales/log-scale-graph/) | The spread of tick-to-trade times, including the slow tail |
 | How did the strategy do? | [Equity curve and drawdown](/learn/applications/drawdown-and-equity-curve/) | Profit and loss and its worst falls |
 
 Three principles keep the bursts visible:
 
 - Count again when the zoom changes. A message rate counted in fixed one-minute bins turns a one-second burst of 30,000 messages into a bump of 500 a second. Counting messages into bins sized to the visible time range shows the burst at full height at every zoom level.
-- Keep every point. The bursts, and the single trade that set one off, are the points that matter. A chart that drops or averages points to stay fast can lose exactly those.
+- Keep every point. The bursts, and the single trade that set one off, are the points that matter. A chart that drops or averages points to stay fast can lose exactly those, whereas SciChart's built-in [downsampling](/learn/big-data/downsampling/) is designed to keep all data including relevant spikes.
 - Keep timestamps exact. Store times as whole nanoseconds from a recent starting point, such as midnight or the start of the session, as exchange feeds do. A JavaScript number holds whole numbers exactly only up to 2⁵³ (about 9 × 10¹⁵), which is enough for 104 days of nanoseconds but not for nanoseconds since 1970 (about 1.8 × 10¹⁸).
 
 ## Common mistakes when charting HFT data
@@ -199,7 +199,7 @@ Three principles keep the bursts visible:
 
 ## How to create a high-frequency trading chart in JavaScript, React or Angular
 
-SciChart.js draws millions of points with WebGL and keeps timestamps exact down to the nanosecond, so a whole session of order messages stays on one chart that you can zoom from hours to nanoseconds. The demo below holds about 2.2 million simulated messages from a 6.5-hour session. Use **Next burst** to jump to a quote stuffing burst, then **10 µs inside the burst** to see single messages a few hundred nanoseconds apart. Scroll to zoom, drag to pan, and double-click to return to the whole session. The readout shows the messages, trades and order-to-trade ratio for the visible range.
+SciChart.js draws millions of points with WebGL and keeps timestamps exact down to the nanosecond, so a whole session of order messages stays on one chart that you can zoom from hours to nanoseconds. The demo below holds about 2.2 million simulated messages from a 6.5-hour session. Use **Next burst** to jump to a quote stuffing burst, then **10 µs inside the burst** to see single messages a few hundred nanoseconds apart. Scroll to zoom, drag to pan, and double-click to return to the whole session. Hover over a message to see its type, its time to the nanosecond, the best bid and ask at that moment and the gap since the previous message, or over the message rate to see the bin under the mouse. The readout shows the messages, trades and order-to-trade ratio for the visible range.
 
 <LiveDocSnippet maxWidth={'100%'} height={760} name="./Basic/demo" />
 
@@ -354,6 +354,7 @@ Key points:
 - Each message type is an [XyScatterRenderableSeries](/2d-charts/chart-types/xy-scatter-renderable-series/) over an `XyDataSeries` filled once with `appendRange` from `Float64Array`s, with `isSorted` and `containsNaN: false` set so zooming and hit-testing can use fast searches.
 - The message rate is a [step (digital) mountain series](/2d-charts/chart-types/fast-mountain-area-digital-renderable-series/) that is filled again on every `visibleRangeChanged`: binary searches on the sorted timestamps count the messages in each of up to 600 bins, however many millions there are.
 - The two charts are lined up with a `SciChartVerticalGroup`, and their time ranges are kept in step by copying the visible range between the axes (see [synchronising multiple charts](/2d-charts/chart-synchronization-api/synchronizing-multiple-charts/)).
+- The tooltips come from a [custom chart modifier](/2d-charts/chart-modifier-api/custom-modifiers/custom-modifiers-overview/), a class that extends `CustomChartModifier2D`. Its `modifierMouseMove` turns the mouse position into a time and a price with the axes' coordinate calculators, finds the nearest message in the sorted arrays with a binary search, and fills an HTML element next to the cursor. Because the tooltip is your own HTML, it can show details that aren't in the chart's data series, such as the gap since the previous message.
 
 **See it in the demo app:** [JavaScript high precision date axis](https://www.scichart.com/demo/javascript/high-precision-date-axis) · [React high precision date axis](https://www.scichart.com/demo/react/high-precision-date-axis) · [Angular high precision date axis](https://www.scichart.com/demo/angular/high-precision-date-axis), and for resting liquidity, [JavaScript order book heatmap](https://www.scichart.com/demo/javascript/order-book-heatmap) · [React order book heatmap](https://www.scichart.com/demo/react/order-book-heatmap) · [Angular order book heatmap](https://www.scichart.com/demo/angular/order-book-heatmap).
 
