@@ -63,20 +63,18 @@ Treat the numbers in these tables as upper bounds, not budgets. The same heap al
 
 If you are near the limit, it is worth checking first whether you need the data resident at all. [Performance Tips and Tricks](/2d-charts/performance-tips/performance-tips-and-tricks/) covers data-reduction options that often remove the need for a bigger heap entirely.
 
-## Advantages
+## Advantages of wasm64 {#advantages}
 
 * **Four times the heap ceiling**, 4 GiB to 16 GiB, which is the entire point.
 * **No API changes.** Data series, series types and every other API behave identically. You set one flag; nothing else in your code changes.
 * **Automatic fallback.** With `EUseWasm64.Auto`, browsers that support Memory64 get the 64-bit engine and everything else transparently gets the 32-bit one. There is no need to branch in application code.
 * **SIMD is included.** The wasm64 build is compiled with SIMD, so you are not trading vectorisation away for address space.
 
-## Disadvantages
+## Disadvantages of wasm64 {#disadvantages}
 
-* **Slower per operation — expect roughly 10%.** Our own testing measured **under 10%**, and on some workloads no measurable difference at all. That matches the wider picture: the Emscripten benchmark suite under V8 [averaged ~10%](https://github.com/WebAssembly/memory64/issues/31) (a 1.098× slowdown), with individual benchmarks ranging from no change to 1.37×, while [SpiderMonkey notes pathological cases can reach 2×](https://spidermonkey.dev/blog/2025/01/15/is-memory64-actually-worth-using.html). The cost is mostly **bounds checking**, not pointer arithmetic: on a 64-bit host an engine can reserve a wasm32 module's entire 4 GiB address space up front, which makes an out-of-bounds access impossible and lets it skip bounds checks altogether. Memory64 removes that trick, so every memory access needs a real check. Pointer values crossing the JS boundary are also marshalled as `BigInt` rather than `Number`. **Benchmark your own scenario** — and do not enable wasm64 hoping for a speed-up.
-* **Much narrower browser support.** Chromium 133+ and Firefox 134+ have it; Safari does not. Any wasm64 deployment therefore needs the wasm32 fallback served too, which means shipping more binaries, not fewer.
+* **Slower per operation, by roughly 10%.** Our own testing measured under 10%, and some workloads showed no difference. Elsewhere, the Emscripten benchmarks under V8 [averaged about 10%](https://github.com/WebAssembly/memory64/issues/31), and [SpiderMonkey reports rare cases up to 2×](https://spidermonkey.dev/blog/2025/01/15/is-memory64-actually-worth-using.html). Most of the cost is bounds checks that wasm32 can skip. **Benchmark your own scenario**, and don't enable wasm64 for speed.
+* **Narrower browser support.** Chromium 133+ and Firefox 134+ have it; Safari does not. Ensure you serve all the `*.wasm` binaries, so SciChart can detect what your browser supports and fall back.
 * **An extra binary to deploy, and a slightly larger one.** `scichart-64.wasm` is a separate, non-interchangeable file. It is **not** contained within `scichart.wasm`, and a missing one is the most common cause of a wasm64 load failure. Memory64 builds also carry [roughly 10–15% more code](https://github.com/WebAssembly/memory64/issues/31), from the extra bounds checks and wider data structures.
-* **No non-SIMD variant.** There is no wasm64 build for browsers without SIMD — see the next section.
-* **16 GiB is still a ceiling**, just a higher one. wasm64 buys headroom; it does not make memory management someone else's problem.
 
 ## How wasm64 interacts with SIMD
 
