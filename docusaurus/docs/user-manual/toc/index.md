@@ -280,6 +280,7 @@ The [TypeDoc documentation for SciChart.js can be found here:blue_book:](https:/
       - [Hit-Test API and Metadata](/2d-charts/chart-types/hit-test-api/metadata)
     - **DataSeries (Data Updates) API**
       - [DataSeries API Overview](/2d-charts/chart-types/data-series-api/data-series-api-overview)
+      - [The TableDataSeries](/2d-charts/chart-types/data-series-api/table-data-series)
       - [Append, Insert, Update, Remove](/2d-charts/chart-types/data-series-api/append-insert-update-remove)
       - [Accessing DataSeries xValues, yValues and count](/2d-charts/chart-types/data-series-api/get-set-value-at-index)
       - [DataSeries Realtime Updates](/2d-charts/chart-types/data-series-api/realtime-updates)
