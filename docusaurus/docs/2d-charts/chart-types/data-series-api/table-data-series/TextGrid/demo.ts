@@ -38,11 +38,11 @@ async function tableDataSeriesTextGrid(divElementId) {
     });
     // #region_A_end
     // #region_B_start
-    // Rows run down the page: the X axis (row index) is vertical, the Y axis spreads the columns across
+    // Rows run down the page: the X axis (row index) is vertical, with row 0 at the top.
+    // The Y axis spreads the columns across. A horizontal Y axis increases right to left, so flip it
     sciChartSurface.xAxes.add(
         new NumericAxis(wasmContext, {
             axisAlignment: EAxisAlignment.Left,
-            flippedCoordinates: true,
             visibleRange: new NumberRange(-1.5, 6),
             isVisible: false
         })
@@ -50,6 +50,7 @@ async function tableDataSeriesTextGrid(divElementId) {
     sciChartSurface.yAxes.add(
         new NumericAxis(wasmContext, {
             axisAlignment: EAxisAlignment.Top,
+            flippedCoordinates: true,
             visibleRange: new NumberRange(0, 4),
             isVisible: false
         })

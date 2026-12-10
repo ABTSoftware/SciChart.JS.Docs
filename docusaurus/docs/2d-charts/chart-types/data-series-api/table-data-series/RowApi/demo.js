@@ -50,7 +50,6 @@ async function tableDataSeriesRowApi(divElementId) {
     sciChartSurface.xAxes.add(
         new NumericAxis(wasmContext, {
             axisAlignment: EAxisAlignment.Left,
-            flippedCoordinates: true,
             visibleRange: new NumberRange(-1.5, 7),
             isVisible: false
         })
@@ -58,6 +57,7 @@ async function tableDataSeriesRowApi(divElementId) {
     sciChartSurface.yAxes.add(
         new NumericAxis(wasmContext, {
             axisAlignment: EAxisAlignment.Top,
+            flippedCoordinates: true,
             visibleRange: new NumberRange(0, 3),
             isVisible: false
         })
