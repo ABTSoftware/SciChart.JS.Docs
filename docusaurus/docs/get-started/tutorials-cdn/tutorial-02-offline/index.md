@@ -140,7 +140,7 @@ SciChartSurface.configure({
 SciChartDefaults.useWasm64 = EUseWasm64.Auto;
 ```
 
-`index.min.js` fetches `index-64.min.js` from its own folder, only when wasm64 is used. If the file is missing, creating a chart fails with an error that names it.
+`index.min.js` fetches `index-64.min.js` from its own folder, only when wasm64 is used. If the file is missing, SciChart logs a warning that names it and uses the 32-bit engine (with `EUseWasm64.Always`, creating a chart fails instead).
 
 This is the folder structure:
 
