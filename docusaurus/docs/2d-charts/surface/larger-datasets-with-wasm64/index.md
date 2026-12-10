@@ -37,7 +37,7 @@ Both limits are binary units. 4 GiB is 2<sup>32</sup> = 4,294,967,296 bytes (**�
 
 SciChart holds data series values in the wasm heap as **doubles, 8 bytes per value**, by default. So an `XyDataSeries` with double X and Y values costs **16 bytes per point**, and a series type with more values per point costs proportionally more:
 
-| Series | Bytes per row (point) | Max points in 4 GiB (wasm32) | Max points in 16 GiB (wasm64) |
+| Series | Bytes per row (point) <abbr style={{cursor: "help"}} title="A row is one X value plus the values that go with it. For XyDataSeries, XyyDataSeries and OhlcDataSeries a row is one data point. For TableDataSeries a row holds one data point per Y column, so R rows and N Y columns hold R × N data points.">ⓘ</abbr> | Max points in 4 GiB (wasm32) | Max points in 16 GiB (wasm64) |
 |---|---|---|---|
 | `XyDataSeries` (X, Y) | 16 | 2<sup>28</sup>, ≈ 268 million | 2<sup>30</sup>, ≈ 1.07 billion |
 | `XyyDataSeries` (X, Y1, Y2) | 24 | ≈ 179 million | ≈ 716 million |
