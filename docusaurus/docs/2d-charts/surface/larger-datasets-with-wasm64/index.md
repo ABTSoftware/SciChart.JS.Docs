@@ -223,7 +223,13 @@ Call it **after** setting `SciChartDefaults`, since it reports the decision thos
 
 ## Troubleshooting
 
-A failed wasm64 load reports a named error rather than a generic one, listing what to check: that `scichart-64.wasm` is actually served, that the `.wasm` and its loader come from the same SciChart build, and that the browser has Memory64 plus SIMD. It also names the escape hatch — set `SciChartDefaults.useWasm64 = EUseWasm64.Never` to go back to the 32-bit engine.
+If `scichart-64.wasm` can't be loaded, creating a chart fails, in `Auto` as well as `Always`, with:
+
+:::warning
+SciChart: could not load the wasm64 engine. Serve scichart-64.wasm beside scichart.wasm, from the same version, or set SciChartDefaults.useWasm64 = EUseWasm64.Never.
+:::
+
+The original error is logged to the console first.
 
 By far the most common cause is a **404 on `scichart-64.wasm`**, because it was not added to the deployment copy step. Copying the whole `_wasm` directory, as above, avoids the problem permanently.
 
