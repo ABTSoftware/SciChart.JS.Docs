@@ -52,6 +52,9 @@ The [SmartDateLabelProvider:blue_book:](https://www.scichart.com/documentation/j
 
 You can also control the verbose nature of labels using flags like `showSecondsOnPreciseDate`, `showSecondsOnWideDate` or `splitWideDateWithComma`.
 
+:::tip Charting tick-level trading data? Read our guide: [High-frequency trading: how HFT works and what its data looks like](/learn/applications/high-frequency-trading/), with a live demo of a whole session of order messages on a nanosecond time axis.
+:::
+
 <CodeSnippetBlock labels={["TS"]}>
 
 ```ts

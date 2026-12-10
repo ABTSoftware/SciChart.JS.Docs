@@ -29,7 +29,7 @@ Business dashboards turn a handful of KPIs into charts that show at a glance whe
 
 Trading screens chart prices, volume and order flow as they change, and risk and performance over a strategy's history. For how SciChart is used in this sector, see [SciChart for financial and trading applications](https://www.scichart.com/why-scichart-best-for-financial-stock-trading-applications/). The price chart guides below are also listed under [types of charts](/learn/chart-types/#financial-charts).
 
-<LearnGallery slugs={["candlestick-chart", "drawdown-and-equity-curve", "footprint-chart", "market-depth", "ohlc-chart", "options-payoff-diagram", "renko-chart", "stochastic-oscillator", "tick-chart", "volatility-surface", "volume-profile", "vwap", "waterfall-chart"]} />
+<LearnGallery slugs={["candlestick-chart", "drawdown-and-equity-curve", "footprint-chart", "high-frequency-trading", "market-depth", "market-making", "ohlc-chart", "options-payoff-diagram", "renko-chart", "stochastic-oscillator", "tick-chart", "volatility-surface", "volume-profile", "vwap", "waterfall-chart"]} />
 
 ## Industrial and energy
 
