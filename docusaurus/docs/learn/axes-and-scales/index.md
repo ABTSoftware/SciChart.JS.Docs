@@ -4,6 +4,7 @@ sidebar_label: Axes and Scales
 title: "Graph Axes and Scales: How Chart Axes Work (Interactive Examples)"
 description: "How graph axes and scales work and how to read them: the x and y axis, 3D axes and logarithmic scales, with live, interactive examples."
 keywords: ["graph axes", "chart axis", "graph axis", "chart axes", "axis scale", "chart scales", "log scale"]
+image: /img/learn/axes-and-scales-og.png
 datePublished: 2026-11-16
 ---
 
