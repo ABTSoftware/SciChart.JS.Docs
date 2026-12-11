@@ -4,6 +4,7 @@ sidebar_label: Applications
 title: "Charts in Science, Engineering, Medicine and Business, With Examples"
 description: "How to read the charts used in science, engineering, medicine and business, from ECGs, spectra and telemetry to signal processing and machine learning, each with a live example."
 keywords: ["scientific data visualization", "scientific graphs", "scientific charts", "engineering charts", "medical charts", "financial charts", "trading charts", "signal processing", "machine learning visualization", "telemetry", "scada", "ecg", "oscilloscope", "spectroscopy", "vibration analysis"]
+image: /img/learn/applications-og.png
 datePublished: 2026-11-20
 ---
 

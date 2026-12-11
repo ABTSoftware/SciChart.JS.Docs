@@ -4,6 +4,7 @@ sidebar_label: Real-Time Charts
 title: "Real-Time Data Visualization: Live and Streaming Charts Explained"
 description: "How real-time data visualization works: live and streaming charts, strip charts, time series graphs and dashboards, with examples that update as you watch."
 keywords: ["real time data visualization", "real-time data visualization", "real time chart", "real-time charts", "streaming data visualization", "streaming chart", "live chart"]
+image: /img/learn/real-time-og.png
 datePublished: 2026-11-16
 ---
 

@@ -4,6 +4,7 @@ sidebar_label: Types of Charts and Graphs
 title: "Types of Graphs and Charts: 50 Types With Interactive Examples"
 description: "50 types of graphs and charts, from line, bar and pie charts to heatmaps, Sankey diagrams and violin plots: what each shows, how to read it and when to use it."
 keywords: ["types of graphs", "types of charts", "different types of graphs", "chart types", "types of charts and graphs", "graph types", "graph examples", "chart examples", "which chart to use"]
+image: /img/learn/chart-types-og.png
 datePublished: 2026-11-16
 ---
 
