@@ -99,7 +99,7 @@ These guides chart data from astronomy, meteorology and pure mathematics, where 
 
 For more on how SciChart is used in this sector, see [SciChart for test and measurement](https://www.scichart.com/best-instrumentation-engineering-software/).
 
-<LearnGallery slugs={["non-destructive-testing", "oscilloscope", "stress-strain-curve", "vibration-analysis"]} />
+<LearnGallery slugs={["logic-analyzer", "non-destructive-testing", "oscilloscope", "stress-strain-curve", "vibration-analysis"]} />
 
 For the chart types these guides use, see [types of charts](/learn/chart-types/), [real-time charts](/learn/real-time/) and [big data and performance](/learn/big-data/).
 

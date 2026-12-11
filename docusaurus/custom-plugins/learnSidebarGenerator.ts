@@ -59,6 +59,7 @@ export const APPLICATION_SECTORS: Record<string, string> = {
     "hr-diagram": "Science and Mathematics",
     "riemann-hypothesis": "Science and Mathematics",
     "weather-radar": "Science and Mathematics",
+    "logic-analyzer": "Test and Measurement",
     "non-destructive-testing": "Test and Measurement",
     oscilloscope: "Test and Measurement",
     "stress-strain-curve": "Test and Measurement",

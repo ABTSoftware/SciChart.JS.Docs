@@ -126,6 +126,6 @@ For the financial chart types themselves (candlestick, OHLC, footprint, Renko, t
 
 ### Test and measurement
 
-<LearnGallery slugs={["non-destructive-testing", "oscilloscope", "stress-strain-curve", "vibration-analysis"]} />
+<LearnGallery slugs={["logic-analyzer", "non-destructive-testing", "oscilloscope", "stress-strain-curve", "vibration-analysis"]} />
 
 <LearnCta position="bottom" />

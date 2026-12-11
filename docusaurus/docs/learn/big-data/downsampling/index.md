@@ -17,7 +17,7 @@ keywords:
         "downsampling vs decimation"
     ]
 image: /img/learn/downsampling-og.png
-related: [big-data-visualization, line-chart, strip-chart, sparkline]
+related: [big-data-visualization, line-chart, strip-chart, logic-analyzer]
 datePublished: 2026-11-16
 ---
 

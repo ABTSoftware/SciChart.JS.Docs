@@ -19,11 +19,10 @@ keywords:
         "oscilloscope fft",
         "volts per division",
         "time per division",
-        "oscilloscope vs logic analyzer",
-        "what is a logic analyzer"
+        "oscilloscope vs logic analyzer"
     ]
 image: /img/learn/oscilloscope-og.png
-related: [strip-chart, fast-fourier-transform, nyquist-and-aliasing, vibration-analysis]
+related: [logic-analyzer, strip-chart, fast-fourier-transform, nyquist-and-aliasing]
 datePublished: 2026-11-20
 ---
 
@@ -227,7 +226,7 @@ A **logic analyzer** records many digital signals at once, often 16, 32 or more 
 | Misses | Wide buses, long protocol sequences | Analogue problems such as slow edges or ringing | Time-domain shape |
 | Use it when | You need to see the signal itself | You need many digital lines or decoded data | You need to see small signals near large ones in frequency |
 
-For audio-frequency spectra in the browser, see the [audio spectrum analyzer](/learn/applications/signal-processing/audio-spectrum-analyzer/) guide.
+To read a logic analyzer's display and decode SPI, I2C and UART, see the [logic analyzer](/learn/applications/logic-analyzer/) guide. For audio-frequency spectra in the browser, see the [audio spectrum analyzer](/learn/applications/signal-processing/audio-spectrum-analyzer/) guide.
 
 ## Common oscilloscope mistakes
 
