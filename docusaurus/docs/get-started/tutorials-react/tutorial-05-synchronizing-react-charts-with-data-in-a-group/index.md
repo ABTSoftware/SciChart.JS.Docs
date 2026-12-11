@@ -17,9 +17,9 @@ Starting with the App.jsx code from [Tutorial 04](../tutorial-04-adding-and-rem
 
 ### Creating a DataManager Class
 
-Add a new file to `src/RandomWalkGenerator.js` and paste in the following code. This is a JavaScript version of the [RandomWalkGenerator.ts from Github](https://github.com/ABTSoftware/SciChart.JS.Examples/blob/dev_v5.x/Examples/src/components/Examples/ExampleData/RandomWalkGenerator.ts) which simply generates a randomised waveform based on some parameters.
+Add a new file to `src/RandomWalkGenerator.js` and paste in the following code. This is a JavaScript version of the [RandomWalkGenerator.ts from Github](https://github.com/ABTSoftware/SciChart.JS.Examples/blob/dev_v6.x/Examples/src/components/Examples/ExampleData/RandomWalkGenerator.ts) which simply generates a randomised waveform based on some parameters.
 
-```ts
+```js
 export class RandomWalkGenerator {
   constructor(bias = 0.01) {
     this.bias = bias;
@@ -63,7 +63,7 @@ export class RandomWalkGenerator {
 
 Also we're going to add a `DataManager` class, which will manage and fetch data by ID for charts. This can be extended later when you're working on your projects & apps to fetch data remotely, and it returns a promise to allow for asynchronous requests to your server or database for fetching and caching of data. This simulates a 100ms delay to account for requests and can be extended as you wish.
 
-```ts
+```js
 import { RandomWalkGenerator } from "./RandomWalkGenerator";
 
 export class DataManager {
@@ -113,7 +113,7 @@ export class DataManager {
 
 First we're going to refactor App.jsx to extract the chart initialization logic into a new file: initChart.js. We'll also add a `setData` function and some chart modifiers to provide zooming, panning and rollover tooltip behaviours. Go ahead and remove `simpleChart` fuhction from App.jsx and add a new file called `initChart.js`.
 
-```ts
+```js
 import {
   SciChartSurface,
   NumericAxis,
@@ -220,9 +220,8 @@ Next, update the App.jsx to use `DataManager`. Using `<SciChartReact onInit/>` w
 
 Note that `onInit` cannot be an async function, so we use `fetch().then()` in order to set the data on the chart.
 
-```tsx
-import React, { useState, useRef } from "react";
-import "./styles.css";
+```jsx
+import React, { useState } from "react";
 import { SciChartGroup, SciChartReact } from "scichart-react";
 import { initChart } from "./initChart";
 import { DataManager } from "./DataManager";
@@ -268,7 +267,9 @@ function App() {
               // onInit cannot be an async function, so use dataManager.fetchData().then() to update the chart
               onInit={(initResult) => {
                 dataManager.fetchData(chartId).then((data) => {
-                  initResult.setData(data.xValues, data.yValues);
+                  if (!initResult.sciChartSurface.isDeleted) {
+                    initResult.setData(data.xValues, data.yValues);
+                  }
                 });
               }}
               style={{ height: `${100 / charts.length}%` }}
@@ -289,7 +290,7 @@ The next step in the tutorial is to synchronize Zoom, Pan and Tooltip operations
 
 You'll notice in the `initChart()` function `modifierGroup` is set here:
 
-```ts
+```js
 // Add modifiers for zoom, pan and tooltip behaviour
 sciChartSurface.chartModifiers.add(
   new ZoomPanModifier(),
@@ -307,7 +308,7 @@ This ensures that mouse events from one ChartModifier are passed to others in th
 
 Go ahead and add a new class file to the project, AxisSynchronizer.js. Add the following code:
 
-```ts
+```js
 import { EventHandler } from "scichart";
 
 /** A helper class for synchronizing an arbitrary number of axes */
@@ -347,9 +348,9 @@ export class AxisSynchroniser {
 }
 ```
 
-Next, we ned to update App.jsx where the `<SciChartReact/>` component is declared to use `onInit` and `onDelete` to add/remove the chart xAxis from the `AxisSynchronizer`. This will ensure that all visibleRanges on the axis are synchronized and that all charts zoom and pan together in the group.
+Next, we need to update App.jsx where the `<SciChartReact/>` component is declared to use `onInit` and `onDelete` to add/remove the chart xAxis from the `AxisSynchronizer`. This will ensure that all visibleRanges on the axis are synchronized and that all charts zoom and pan together in the group.
 
-```tsx
+```jsx
 <SciChartReact
   key={chartId}
   initChart={(div) => initChart(div, chartId, "chartGroupId")}
@@ -357,7 +358,9 @@ Next, we ned to update App.jsx where the `<SciChartReact/>` component is declare
   // onInit cannot be an async function, so use dataManager.fetchData().then() to update the chart
   onInit={(initResult) => {
     dataManager.fetchData(chartId).then((data) => {
-      initResult.setData(data.xValues, data.yValues);
+      if (!initResult.sciChartSurface.isDeleted) {
+        initResult.setData(data.xValues, data.yValues);
+      }
     });
 
     // After init, add the chart to axis synchronizer
@@ -377,22 +380,19 @@ Next, we ned to update App.jsx where the `<SciChartReact/>` component is declare
 
 Where `axisSynchronizer` is declared at the top of the `App()` React Component as follows:
 
-```tsx
+```jsx
 import { AxisSynchroniser } from "./AxisSynchronizer";
 
 function App() {
   const [charts, setCharts] = useState([0, 1]); // Initialize with 2 charts
-  const [axisSynchronizer, setAxisSynchronizer] = useState(
-    new AxisSynchroniser()
-  );
+  const [axisSynchronizer] = useState(() => new AxisSynchroniser());
 ```
 
 Here's the completed App.jsx output and initChart function.
 
-<CodeSnippetBlock labels={["App.tsx","initChart.ts"]}>
-```tsx
-import React, { useState, useRef } from "react";
-import "./styles.css";
+<CodeSnippetBlock labels={["App.jsx","initChart.js"]}>
+```jsx
+import React, { useState } from "react";
 import { SciChartGroup, SciChartReact } from "scichart-react";
 import { initChart } from "./initChart";
 import { DataManager } from "./DataManager";
@@ -401,9 +401,7 @@ import { AxisSynchroniser } from "./AxisSynchronizer";
 
 function App() {
   const [charts, setCharts] = useState([0, 1]); // Initialize with 2 charts
-  const [axisSynchronizer, setAxisSynchronizer] = useState(
-    new AxisSynchroniser()
-  );
+  const [axisSynchronizer] = useState(() => new AxisSynchroniser());
   // #endregion
   // Create a DataManager class to proxy fetching data
   const [dataManager] = useState(() => new DataManager());
@@ -449,7 +447,9 @@ function App() {
               // onInit cannot be an async function, so use dataManager.fetchData().then() to update the chart
               onInit={(initResult) => {
                 dataManager.fetchData(chartId).then((data) => {
-                  initResult.setData(data.xValues, data.yValues);
+                  if (!initResult.sciChartSurface.isDeleted) {
+                    initResult.setData(data.xValues, data.yValues);
+                  }
                 });
 
                 // After init, add the chart to axis synchronizer
@@ -476,7 +476,7 @@ function App() {
 export default App;
 ```
 
-```ts
+```js
 import {
   SciChartSurface,
   NumericAxis,
@@ -578,5 +578,5 @@ And here's the final output of the tutorial:
 Click the Add Chart, Remove Chart button. Now zoom on the chart by dragging the mouse. Use the mouse-wheel to zoom and double-click to reset zoom. All charts should be synchronized, tooltips should track the same x-Value across charts, and zooming/panning in the x-direction should match.
 
 :::tip
-You can get the full source code for this tutorial over at scichart.js.examples on Github under the folder [Tutorials/React/Tutorial_05_Synchronizing_React_Charts](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v5.x/Tutorials/React/Tutorial_05_Synchronizing_React_Charts)
+You can get the full source code for this tutorial over at scichart.js.examples on Github under the folder [Tutorials/React/Tutorial_05_Synchronizing_React_Charts](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v6.x/Tutorials/React/Tutorial_05_Synchronizing_React_Charts)
 :::

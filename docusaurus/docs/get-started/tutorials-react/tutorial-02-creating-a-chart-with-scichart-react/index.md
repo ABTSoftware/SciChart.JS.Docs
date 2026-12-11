@@ -8,7 +8,7 @@ In this tutorial, we'll show how to create a JavaScript chart in React using **s
 
 The previous tutorial [Tutorial 01 - Understanding the scichart-react boilerplate](/get-started/tutorials-react/tutorial-01-setting-up-project-with-scichart-react/) serves as a reference. We'll use that boilerplate (npm setup, webpack config, package.json) as a starting point.
 
-Copy the boilerplate to a new folder or project. You can get the code from: [Boilerplates/scichart-react](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v5.x/BoilerPlates/scichart-react).
+Copy the boilerplate to a new folder or project. You can get the code from: [Boilerplates/scichart-react](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v6.x/BoilerPlates/scichart-react).
 
 ---
 
@@ -24,11 +24,10 @@ Copy the boilerplate to a new folder or project. You can get the code from: [Boi
 | **onInit** | Callback function after the chart is initialized |
 | **onDelete** | Callback function when the chart is unmounted |
 | **innerContainerProps** | Props passed to the inner container `<div>` hosting the chart |
-| **initChart** | Function accepting an HTMLDivElement and returning a SciChartSurface instance |
-| **config** | Chart definition as a JSON object or string compatible with the Builder API |
+| **initChart** | Function accepting an HTMLDivElement and returning an object containing the initialized `sciChartSurface` |
 | **style** | Optional styles applied to the outer `<div>` |
 
-At a minimum, pass either **initChart** (programmatic JS API) or **config** (Builder API) to `<SciChartReact />`.
+Pass **initChart** to `<SciChartReact />` for the programmatic API. For a Builder API configuration, use `<SciChartDeclarative config={chartConfig} />` as shown in Tutorial 01.
 
 You can also specify **fallback**, **onInit**, and **onDelete**, and style the chart via **style** and **innerContainerProps**.
 
@@ -45,7 +44,7 @@ Each `<SciChartReact />` outputs three `<div>` elements:
     </div>
   </div>
 </div>
-````
+```
 
 Example usage:
 
@@ -63,13 +62,14 @@ Example usage:
 
 ## Creating a scichart-react Chart Using `initChart`
 
-Copy the [Boilerplates/scichart-react](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/master/BoilerPlates/scichart-react) folder into a new project. Change your `App.jsx` as follows:
+Copy the [Boilerplates/scichart-react](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v6.x/BoilerPlates/scichart-react) folder into a new project. Change your `App.jsx` as follows:
 
 <CodeSnippetBlock labels={["App.jsx"]}>
 
 ```jsx
 import React from "react";
 import { SciChartReact } from "scichart-react";
+import { initChart, onInit, onDelete } from "./initChart";
 
 function App() {
   return (
@@ -99,9 +99,11 @@ The `<SciChartReact />` component renders a single chart. **initChart** sets up 
 
 ### Initialization Code
 
-<CodeSnippetBlock labels={["TS"]}>
+Save this as `src/initChart.js`.
 
-```ts
+<CodeSnippetBlock labels={["initChart.js"]}>
+
+```js
 import {
   SciChartSurface,
   SciChartJsNavyTheme,
@@ -115,7 +117,7 @@ import {
   SweepAnimation,
 } from "scichart";
 
-const initChart = async (rootElement) => {
+export const initChart = async (rootElement) => {
   const { sciChartSurface, wasmContext } = await SciChartSurface.create(rootElement, {
     id: "New SciChart Chart",
     theme: new SciChartJsNavyTheme(),
@@ -136,7 +138,8 @@ const initChart = async (rootElement) => {
       pointMarker: new EllipsePointMarker(wasmContext, {
         fill: "LightSteelBlue",
         stroke: "White",
-        size: 9,
+        width: 9,
+        height: 9,
       }),
       animation: new SweepAnimation({ duration: 750 }),
     })
@@ -151,12 +154,12 @@ const initChart = async (rootElement) => {
   return { sciChartSurface };
 };
 
-const onInit = (initResult) => {
+export const onInit = (initResult) => {
   const sciChartSurface = initResult.sciChartSurface;
   console.log(`SciChartSurface initialized: id=${sciChartSurface.id}`);
 };
 
-const onDelete = (initResult) => {
+export const onDelete = (initResult) => {
   const sciChartSurface = initResult.sciChartSurface;
   console.log(`SciChartSurface deleted: id=${sciChartSurface.id} isDeleted=${sciChartSurface.isDeleted}`);
 };
@@ -170,7 +173,7 @@ const onDelete = (initResult) => {
 
 ![](/images/scichart-react-tutorial-initchart.png)
 
-The full source code is available at [SciChart.JS.Examples Tutorials/React/Tutorial_02](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v5.x/BoilerPlates/scichart-react).
+The full source code is available at [SciChart.JS.Examples Tutorials/React/Tutorial_02](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v6.x/Tutorials/React/Tutorial_02_Creating_Charts_SciChart_React_initChart).
 
 ---
 

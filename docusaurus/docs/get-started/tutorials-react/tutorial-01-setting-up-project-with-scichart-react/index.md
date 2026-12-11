@@ -13,7 +13,7 @@ We'll show you how to create a new JavaScript project and adding **scichart** a
 Finally, we'll show how to show a static chart using the **config** property which uses the [JSON Builder API](/2d-charts/builder-api/builder-api-overview/) to provide a chart definition.
 
 :::tip
-Source code for this tutorial can be found in [SciChart.JS.Examples repo](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v5.x/BoilerPlates/scichart-react)
+Source code for this tutorial can be found in [SciChart.JS.Examples repo](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v6.x/BoilerPlates/scichart-react)
 :::
 
 What is SciChart-React?
@@ -44,7 +44,8 @@ Next, install packages. We will need react-dom, scichart and scichart-react
 
 <CodeSnippetBlock labels={["Initialising an npm project"]}>
 ```bash
-npm install scichart scichart-react react react-dom
+npm install react@19 react-dom@19
+npm install --save-exact scichart@6.0.19 scichart-react@2.3.0
 ```
 </CodeSnippetBlock>
 
@@ -76,7 +77,6 @@ By the time you've completed this your **package.json** should look like this:
   "description": "First Tutorial with scichart-react",
   "main": "index.jsx",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "build": "webpack",
     "start": "webpack-dev-server"
   },
@@ -95,14 +95,12 @@ By the time you've completed this your **package.json** should look like this:
   "dependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "scichart": "^6.0.0-alpha.193",
-    "scichart-react": "^2.0.0-alpha.2"
+    "scichart": "6.0.19",
+    "scichart-react": "2.3.0"
   }
 }
 ```
 </CodeSnippetBlock>
-
-![](img/1.png)
 
 Setting up Webpack
 ------------------
@@ -112,10 +110,9 @@ Whichever package bundler you use, some configuration will need to be done to se
 You'll have to add a **webpack.config.js** to your project which needs to load JSX/JS files, compiled to bundle.js and copy scichart wasm files to the output.
 
 <CodeSnippetBlock labels={["webpack.config.js"]}>
-```js {33-40} showLineNumbers
+```js showLineNumbers
 const path = require("path");
 const CopyPlugin = require("copy-webpack-plugin");
-const webpack = require("webpack");
 
 module.exports = {
   mode: "production",
@@ -130,6 +127,7 @@ module.exports = {
         exclude: /node_modules/,
         use: {
           loader: "babel-loader",
+          options: { presets: ["@babel/preset-react"] },
         },
       },
     ],
@@ -145,14 +143,7 @@ module.exports = {
     new CopyPlugin({
       patterns: [
         { from: "src/index.html", to: "" },
-        // Required for scichart to load wasm files for 2D charts
-        // Loading from CDN is also possible by calling SciChartSurface.loadWasmFromCDN()
-        { from: "node_modules/scichart/_wasm/scichart2d.wasm", to: "" },
-        // This one also needed to work in browsers without SIMD support
-        { from: "node_modules/scichart/_wasm/scichart2d-nosimd.wasm", to: "" },
-        // Optional: if including 3D charts copy these files
-        { from: "node_modules/scichart/_wasm/scichart3d.wasm", to: "" },
-        { from: "node_modules/scichart/_wasm/scichart3d-nosimd.wasm", to: "" },
+        { from: "node_modules/scichart/_wasm/", to: "" },
       ],
     }),
   ],
@@ -168,7 +159,7 @@ module.exports = {
 ```
 </CodeSnippetBlock>
 
-Note in particular the use of **CopyPlugin** (from **copy-webpack-plugin**) which copies `scichart2d.wasm`, `scichart2d-nosimd.wasm` and `scichart3d.wasm`, `scichart3d-nosimd.wasm` (optional for 3D charts) to the output directory.
+CopyPlugin copies the WebAssembly files shipped with the installed SciChart.js version into the output directory.
 
 :::tip
 Other methods of loading wasm and more detail is provided in the page [Deploying Wasm (WebAssembly) files with your app](/2d-charts/surface/deploying-wasm/). It's even possible to load wasm from our CDN and skip this step entirely for the purpose of learning.
@@ -190,7 +181,7 @@ Let's go ahead and create the code for our first chart with **scichart-react**. 
     <meta charset="utf-8" />
     <meta content="text/html; charset=utf-8" http-equiv="Content-Type" />
     <title>SciChart.js Tutorial 1</title>
-    <script async type="text/javascript" src="bundle.js"></script>
+    <script defer src="bundle.js"></script>
     <style>
       body {
         font-family: "Arial";
@@ -238,7 +229,7 @@ import {
   EPointMarkerType,
 } from "scichart";
 import React from "react";
-import { SciChartReact } from "scichart-react";
+import { SciChartDeclarative } from "scichart-react";
 
 const chartConfig = {
   surface: {
@@ -319,7 +310,7 @@ function App() {
   // Commercial licenses set your license code here
   // SciChartSurface.setRuntimeLicenseKey("YOUR_RUNTIME_KEY");
 
-  // to use WebAssembly and Data files from CDN instead of the same origin
+  // to use WebAssembly files from the CDN instead of the same origin
   // SciChartSurface.loadWasmFromCDN();
 
   return (
@@ -331,7 +322,7 @@ function App() {
           scichart-react to create a simple chart with one X and Y axis
         </p>
       </header>
-      <SciChartReact
+      <SciChartDeclarative
         config={chartConfig}
         onInit={onInit}
         style={{ maxWidth: 900, height: 600 }}
@@ -344,19 +335,17 @@ export default App;
 ```
 </CodeSnippetBlock>
 
-The `<SciChartReact />` component renders a single scichart chart. **config** is a prop which requires a JSON object matching the [Builder API schema](/2d-charts/builder-api/builder-api-overview/) which can define your chart. Check the `chartConfig` in the code above.
+The `<SciChartDeclarative />` component renders a single SciChart chart. **config** is a prop which requires a JSON object matching the [Builder API schema](/2d-charts/builder-api/builder-api-overview/) which can define your chart. Check the `chartConfig` in the code above.
 
 :::tip
-Another option to create chart using standard API (not the Builder API) is to use `onInit` property.
+Use `<SciChartReact initChart={initChart} />` to create the chart with the programmatic API.
 :::
 
 ### Breaking down App.jsx
 
-This example demonstrates how to build a basic chart using **SciChart.js** with React and the `<SciChartReact />` component. SciChart.js is a powerful charting library for high-performance data visualization, and this code shows one way to initialize a chart using a **configuration object** with the [Builder API](/2d-charts/builder-api/builder-api-overview/) in SciChart.
+This example demonstrates how to build a basic chart using **SciChart.js** with React and the `<SciChartDeclarative />` component. SciChart.js is a powerful charting library for high-performance data visualization, and this code shows one way to initialize a chart using a **configuration object** with the [Builder API](/2d-charts/builder-api/builder-api-overview/) in SciChart.
 
-The `<SciChartReact />` component from the SciChart library acts as a React wrapper for the SciChartSurface. It allows you to create charts using a configuration object: A declarative, JSON-like way to define the chart, or, an **initialization function**: A programmatic way to define the chart.
-
-In this example, the `chartConfig` object contains all the details needed to set up the chart, such as axes, series, modifiers, and themes. You pass this configuration to the `<SciChartReact config={chartConfig} />` component, and SciChart automatically builds the chart for you.
+In this example, the `chartConfig` object contains all the details needed to set up the chart, such as axes, series, modifiers, and themes. You pass this configuration to the `<SciChartDeclarative config={chartConfig} />` component, and SciChart automatically builds the chart for you.
 
 Using a `chartConfig` object is simple and quick, and ideal for creating static charts. However, if you wish to dynamically create or update charts and have better access to the SciChart API, you can also pass an initialization function to `<SciChartReact />`
 
@@ -368,7 +357,7 @@ We define a single series of [ESeriesType.LineSeries:blue_book:](https://www.sc
 
 Finally, we add modifiers - or [Chart Modifiers](/2d-charts/chart-modifier-api/chart-modifier-api-overview/) - behaviours which modify the chart such as [zoomEChart2DModifierType.MouseWheelZoom:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/enums/echart2dmodifiertype.html#mousewheel), [ZoomPan:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/enums/echart2dmodifiertype.html#zoompan), and [ZoomExtents:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/enums/echart2dmodifiertype.html#zoomextents). Further modifiers are possible which allow you to add tooltips, legends, selection and more.
 
-This config object hydrates the chart and presents you with a static chart that you can interact with. Further modification of the chart is possible by adding an `onInit` callback to `<SciChartReact />` which allows you to access the hydrated SciChartSurface instance.
+This config object hydrates the chart and presents you with a static chart that you can interact with. Further modification of the chart is possible by adding an `onInit` callback to `<SciChartDeclarative />` which allows you to access the hydrated SciChartSurface instance.
 
 Future tutorials will dig into the specifics of initializing and configuring charts, but this one serves to show you how to get a SciChart.js chart into React quickly.
 
@@ -380,11 +369,11 @@ If you run the application by typing **npm start** in the terminal, you should s
 ![](img/2.png)
 
 :::tip
-It's advisable to check out the [SciChart.Js.Examples](https://github.com/ABTSoftware/SciChart.JS.Examples/) Github Repository and run the project under [Boilerplates/scichart-react](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v4.0/BoilerPlates/scichart-react). You can use this as a basis for future projects with scichart-react and our next set of tutorials will be based on it. Happy coding!
+It's advisable to check out the [SciChart.Js.Examples](https://github.com/ABTSoftware/SciChart.JS.Examples/) Github Repository and run the project under [Boilerplates/scichart-react](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v6.x/BoilerPlates/scichart-react). You can use this as a basis for future projects with scichart-react and our next set of tutorials will be based on it. Happy coding!
 :::
 
 :::warning
 **A note about SciChartSurface.delete():**
 
-`<SciChartReact />` automatically calls [sciChartSurface.delete():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartsurface.html#delete), ensuring that all wasm memory is disposed on component unmount. This cascades and calls [dataSeries.delete():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xydataseries.html#delete) on all data currently in the chart. If you dynamically add/remove series however you will need to delete these as you go along. For more info see the article on [Deleting DataSeries Memory](/2d-charts/chart-types/data-series-api/deleting-memory/).
+`<SciChartDeclarative />` automatically calls [sciChartSurface.delete():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartsurface.html#delete), ensuring that all wasm memory is disposed on component unmount. This cascades and calls [dataSeries.delete():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xydataseries.html#delete) on all data currently in the chart. If you dynamically add/remove series however you will need to delete these as you go along. For more info see the article on [Deleting DataSeries Memory](/2d-charts/chart-types/data-series-api/deleting-memory/).
 :::
