@@ -6,7 +6,7 @@ sidebar_position: 1
 
 In this tutorial we will show how to modify the **`initChart`** callback in **scichart-react** to pass properties, functions, or data back into **onInit**. This allows you to connect chart behavior to other UI elements in your React application, such as buttons or controls, to manipulate chart data or modify chart state.
 
-The previous tutorial [Tutorial 01 - Understanding the scichart-react boilerplate](/get-started/tutorials-react/tutorial-01-setting-up-project-with-scichart-react/) should be used as a reference for project setup. Copy the boilerplate to a new folder or project from: [Boilerplates/scichart-react](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v5.x/BoilerPlates/scichart-react).
+The previous tutorial [Tutorial 01 - Understanding the scichart-react boilerplate](/get-started/tutorials-react/tutorial-01-setting-up-project-with-scichart-react/) should be used as a reference for project setup. Copy the boilerplate to a new folder or project from: [Boilerplates/scichart-react](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v6.x/BoilerPlates/scichart-react).
 
 ---
 
@@ -16,7 +16,7 @@ We will modify **App.jsx** to replace `chartConfig` with an **initChart** functi
 
 ### initChart Function
 
-```ts
+```js
 import {
   SciChartJsNavyTheme,
   SciChartSurface,
@@ -127,7 +127,7 @@ To access the chart from buttons or UI components outside the `<SciChartReact />
 
 ### initChart.js (with modifiers)
 
-```ts
+```js
 import {
   SciChartJsNavyTheme,
   SciChartSurface,
@@ -305,9 +305,9 @@ To load this CSS, install `style-loader` and `css-loader` and update **webpack.c
 npm install --save-dev style-loader css-loader
 ```
 
-Add the rule:
+Add the rule to `module.rules`:
 
-```**js**
+```js
 {
   test: /\.css$/,
   use: ["style-loader", "css-loader"],
@@ -316,4 +316,4 @@ Add the rule:
 
 ![](/images/scichart-react-tutorial-03b.gif)
 
-Full source code is available on GitHub: [Tutorials/React/Tutorial_03b_Controlling_Chart_Behaviour_With_Toolbar](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v5.x/Tutorials/React/Tutorial_03b_Controlling_Chart_Behaviour_With_Toolbar)
+Full source code is available on GitHub: [Tutorials/React/Tutorial_03b_Controlling_Chart_Behaviour_With_Toolbar](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v6.x/Tutorials/React/Tutorial_03b_Controlling_Chart_Behaviour_With_Toolbar)

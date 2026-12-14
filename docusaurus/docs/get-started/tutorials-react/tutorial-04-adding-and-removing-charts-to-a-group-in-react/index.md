@@ -17,7 +17,7 @@ for the initial project setup.
 
 Copy the boilerplate to a new folder or project.
 You can get the code from here:
-👉 [Boilerplates/scichart-react](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v5.x/BoilerPlates/scichart-react)
+👉 [Boilerplates/scichart-react](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v6.x/BoilerPlates/scichart-react)
 
 ---
 
@@ -30,7 +30,6 @@ We want our **App.jsx** to be simpler, removing `ToggleButton`, `<SciChartReact/
 
 ```jsx
 import React from "react";
-import "./styles.css";
 
 function App() {
   return (
@@ -76,7 +75,6 @@ Each chart will be initialized with a simple `initChart` function.
 
 ```jsx
 import React from "react";
-import "./styles.css";
 import { SciChartGroup, SciChartReact } from "scichart-react";
 import { SciChartSurface, NumericAxis, SciChartJsNavyTheme } from "scichart";
 
@@ -178,7 +176,6 @@ The height of each chart will be dynamically adjusted based on how many charts e
 
 ```jsx
 import React, { useState } from "react";
-import "./styles.css";
 import { SciChartGroup, SciChartReact } from "scichart-react";
 import { SciChartSurface, NumericAxis, SciChartJsNavyTheme } from "scichart";
 
@@ -276,4 +273,4 @@ You can dynamically add or remove charts — each one synchronizes with the grou
 ## Full Source Code
 
 You can find the full example here:
-👉 [Tutorials/React/Tutorial_04_Adding_Removing_Syncing_Charts](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v5.x/Tutorials/React/Tutorial_04_Adding_Removing_Syncing_Charts)
+👉 [Tutorials/React/Tutorial_04_Adding_Removing_Syncing_Charts](https://github.com/ABTSoftware/SciChart.JS.Examples/tree/dev_v6.x/Tutorials/React/Tutorial_04_Adding_Removing_Syncing_Charts)
