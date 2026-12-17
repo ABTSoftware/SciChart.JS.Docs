@@ -141,7 +141,33 @@ new CopyPlugin({
 });
 ```
 
-Only the `.wasm` binaries are served. The wasm64 **loader JS ships inside the `scichart` package** and is bundled with your app like the rest of the library, so there is nothing extra to copy for it.
+The wasm64 build also has a JavaScript loader. Whether you need to serve it depends on how you load SciChart:
+
+| How you load SciChart | The wasm64 loader | What to serve |
+|---|---|---|
+| npm package with a bundler (webpack, Vite, Rollup, esbuild…) | Bundled with your app like the rest of the library, as a separate chunk that loads only when wasm64 is used | Only the `.wasm` binaries |
+| `index.min.js` / `index.min.mjs` from jsDelivr | `index-64.min.js` / `index-64.min.mjs`, next to the bundle on the CDN | Nothing extra: the bundle fetches it from jsDelivr |
+| `index.min.js` / `index.min.mjs`, self-hosted | `index-64.min.js` / `index-64.min.mjs` | That file, **from the same folder as the bundle**, as well as the `.wasm` binaries |
+
+The browser bundle fetches `index-64.min.js` (or `index-64.min.mjs` for `index.min.mjs`) from its own folder, and only when wasm64 is used. Both files are in the `scichart` npm package next to `index.min.js`. In 6.0.19 they were called `scichart.browser.wasm64.js` / `.mjs`: if you copied them under that name, copy `index-64.min.js` / `.mjs` instead. You can also include it yourself with a `<script>` tag after `index.min.js`. The bundle then uses that copy and doesn't fetch it again:
+
+```html
+<script src="scichart/index.min.js" crossorigin="anonymous"></script>
+<script src="scichart/index-64.min.js" crossorigin="anonymous"></script>
+```
+
+If `index-64.min.js` can't be loaded, what happens depends on `useWasm64`:
+
+* **`EUseWasm64.Auto`:** SciChart logs a warning and uses the 32-bit engine, so your charts still work, without wasm64.
+* **`EUseWasm64.Always`:** creating a chart fails.
+
+Both report the missing file:
+
+:::warning
+SciChart: could not load the wasm64 loader. With index.min.js, serve index-64.min.js beside it (.mjs for .mjs). With a bundler, deploy its wasm64 chunk.
+:::
+
+Serve the file, or set `SciChartDefaults.useWasm64 = EUseWasm64.Never` to use the 32-bit engine without the warning.
 
 ### Configuring URLs
 
@@ -197,7 +223,13 @@ Call it **after** setting `SciChartDefaults`, since it reports the decision thos
 
 ## Troubleshooting
 
-A failed wasm64 load reports a named error rather than a generic one, listing what to check: that `scichart-64.wasm` is actually served, that the `.wasm` and its loader come from the same SciChart build, and that the browser has Memory64 plus SIMD. It also names the escape hatch — set `SciChartDefaults.useWasm64 = EUseWasm64.Never` to go back to the 32-bit engine.
+If `scichart-64.wasm` can't be loaded, creating a chart fails, in `Auto` as well as `Always`, with:
+
+:::warning
+SciChart: could not load the wasm64 engine. Serve scichart-64.wasm beside scichart.wasm, from the same version, or set SciChartDefaults.useWasm64 = EUseWasm64.Never.
+:::
+
+The original error is logged to the console first.
 
 By far the most common cause is a **404 on `scichart-64.wasm`**, because it was not added to the deployment copy step. Copying the whole `_wasm` directory, as above, avoids the problem permanently.
 
