@@ -39,7 +39,7 @@ Here's the content formatted as a two-column Markdown table with headers:
 | **[OhlcDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/ohlcdataseries.html)** Stores X, Open, High, Low, Close data | **Required for:** [FastCandlestickRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/fastcandlestickrenderableseries.html) or [FastOhlcRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/fastohlcrenderableseries.html) **Can also apply to:** [FastLineRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/fastlinerenderableseries.html), [FastMountainRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/fastmountainrenderableseries.html), [XyScatterRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xyscatterrenderableseries.html), [FastColumnRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/fastcolumnrenderableseries.html) (uses only X,Close) |
 | **[UniformHeatmapDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/uniformheatmapdataseries.html)** Stores Z-values as 2D array with positions computed from Start/Step values | **Required for:** [UniformHeatmapRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/uniformheatmaprenderableseries.html) **Not applicable** to any other RenderableSeries |
 | **[BoxPlotDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/boxplotdataseries.html)** Stores X, Maximum, UpperQuartile, Median, LowerQuartile and   Minimum data| **Required for:** [FastBoxPlotRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/fastboxplotrenderableseries.html) |
-| **[TableDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/tabledataseries.html)** Stores X and and an arbitrary number named value columns of Y data| **Applicable to:** [FastLineRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/fastlinerenderableseries.html) |
+| **[TableDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/tabledataseries.html)** Stores one shared X column plus any number of named numeric or string columns. See [The TableDataSeries](/2d-charts/chart-types/data-series-api/table-data-series/)| **Applicable to:** [FastLineRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/fastlinerenderableseries.html) |
 | **[XyTextDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xytextdataseries.html)** Stores X, Y and Text data| **Required for:** [FastTextRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/fasttextrenderableseries.html) |
 | **[XyxDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xyxdataseries.html)**  Stores X, Y and X1 data | **Applicable to:** [FastRectangleRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/fastrectanglerenderableseries.html) [PolarColumnRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/polarcolumnrenderableseries.html) |
 | **[XyxyDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xyxydataseries.html)**  Stores X, Y, X1 and Y1 data | **Applicable to:** [FastRectangleRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/fastrectanglerenderableseries.html) [PolarColumnRenderableSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/polarcolumnrenderableseries.html) |
@@ -197,10 +197,64 @@ console.log(`YRange: ${yRange.toString()}`);
 
 </CodeSnippetBlock>
 
+Storing Y values as Float32 in a TableDataSeries
+-----------------------------------------------
+
+:::info Coming in SciChart.js v6.1
+Float32 columns are not in v6.0.x. They will be available from SciChart.js v6.1.
+:::
+
+A [TableDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/tabledataseries.html) can store any of its numeric Y columns as 32-bit floats instead of 64-bit doubles. A Float32 column takes **half the memory** and resamples faster, which matters for big-data charts with millions of points. Each column is stored in the type of the array you pass: a `Float32Array` gives a Float32 column, and a `Float64Array` (or a plain array) gives a Float64 one. Fill a typed array directly rather than building a `number[]` and converting it, which allocates and copies the data a second time. One data series can mix both types:
+
+```ts
+import { TableDataSeries, ENumericDataType } from "scichart";
+
+const count = 1_000_000;
+const xValues = new Float64Array(count);
+const temperatures = new Float32Array(count); // stored as Float32
+const pressures = new Float64Array(count); // stored as Float64
+for (let i = 0; i < count; i++) {
+    xValues[i] = i;
+    temperatures[i] = 20 + 5 * Math.sin(i * 0.001);
+    pressures[i] = 1013 + 10 * Math.cos(i * 0.001);
+}
+
+// Columnar shape: each Y array's type sets its column's storage
+const dataSeries = new TableDataSeries(wasmContext, {
+    xValues,
+    yValuesArray: [temperatures, pressures],
+    valueNames: ["temperature", "pressure"]
+});
+
+// Tabular shape: the same, or set dataType to choose the storage explicitly
+const tableSeries = new TableDataSeries(wasmContext, {
+    columns: [
+        { name: "temperature", values: temperatures, dataType: ENumericDataType.Float32 },
+        { name: "pressure", values: pressures, dataType: ENumericDataType.Float64 }
+    ]
+});
+```
+
+Things to know before you use it:
+
+* **Precision.** A Float32 value keeps about 7 significant digits. Values with a large offset lose visible detail. 30,000.25 is stored exactly, but 12,345,678.9 becomes 12,345,679. Keep Float64 for data like that, and for timestamps.
+* **X values are always Float64.** Only the Y columns can be Float32.
+* **Drawing and hit-testing work as they do for Float64.** The values are converted to Float64 for drawing, mostly by the resampler, which only converts the points it draws.
+* **Reading the native vector directly.** For a Float32 column, `getNativeYValues()` returns an `SCRTFloatVector` instead of an `SCRTDoubleVector`. `get`, `set` and `size` work the same on both. But if your code reads the vector's memory (for example `dataPtr()` with `HEAPF64`), check `isFloat32Vector()` first, or use `vectorToArrayViewNumeric`, which returns a `Float32Array` or `Float64Array` view to match. TypeScript can't catch this for you: the two vector types declare the same members. `vectorToArrayViewF64`, `vectorToWritableArrayViewF64` and `copyToVectorF64` throw if they are given a Float32 vector.
+
+```ts
+import { isFloat32Vector, vectorToArrayViewF32, vectorToArrayViewF64 } from "scichart";
+
+const yValues = dataSeries.getNativeYValues(0);
+const view = isFloat32Vector(wasmContext, yValues)
+    ? vectorToArrayViewF32(yValues, wasmContext)
+    : vectorToArrayViewF64(yValues, wasmContext);
+```
+
 Storing Date & String values in DataSeries
 ------------------------------------------
 
-All DataSeries store 64-bit double precision numeric values. However, if you want to display a date or a string on an axis, you need to do a small conversion first.
+DataSeries store 64-bit double precision numeric values (a TableDataSeries can also store Float32 columns, see above). However, if you want to display a date or a string on an axis, you need to do a small conversion first.
 
 ### Storing Dates on DataSeries in SciChart
 
