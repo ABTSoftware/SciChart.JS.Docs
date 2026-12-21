@@ -54,7 +54,7 @@ datePublished: 2026-11-16
                 {
                     "@type": "Question",
                     "name": "How do I make a strip chart in JavaScript?",
-                    "acceptedAnswer": { "@type": "Answer", "text": "With SciChart.js, add a FastLineRenderableSeries for each signal, with an XyDataSeries whose fifoCapacity is the number of points in the time window. Append new readings with appendRange and move the x-axis visibleRange to follow them. Set fifoSweeping to true for a sweeping display. For React, wrap it with scichart-react; for Angular, with scichart-angular." }
+                    "acceptedAnswer": { "@type": "Answer", "text": "With SciChart.js, put every signal in one TableDataSeries, with a shared x column and one y column per signal, and set its fifoCapacity to the number of points in the time window. Add a FastLineRenderableSeries for each signal, choosing its column with yArrayFilter. Append new readings for every channel with appendRangeN and move the x-axis visibleRange to follow them. Set fifoSweeping to true for a sweeping display. For React, wrap it with scichart-react; for Angular, with scichart-angular." }
                 }
             ]
         })}
@@ -201,7 +201,7 @@ Here is the code for this chart:
         SciChartSurface,
         NumericAxis,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
         NumberRange,
         EAutoRange,
         EAxisAlignment,
@@ -227,7 +227,17 @@ Here is the code for this chart:
         sciChartSurface.layoutManager.leftOuterAxesLayoutStrategy =
             new LeftAlignedOuterVerticallyStackedAxisLayoutStrategy();
 
-        const dataSeries = channels.map((channel, index) => {
+        // One TableDataSeries holds the shared time column and one column per channel.
+        // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+        // Float64 keeps full precision. Choose per column to suit your memory and performance needs.
+        // fifoCapacity keeps the newest points and discards the oldest
+        const dataSeries = new TableDataSeries(wasmContext, {
+            arrayCount: channels.length,
+            valueNames: channels.map((channel) => channel.name),
+            fifoCapacity: SAMPLE_RATE * WINDOW,
+            fifoSweeping: SWEEP
+        });
+        channels.forEach((channel, index) => {
             sciChartSurface.yAxes.add(
                 new NumericAxis(wasmContext, {
                     id: `channel${index}`,
@@ -237,20 +247,16 @@ Here is the code for this chart:
                     visibleRange: channel.range
                 })
             );
-            // fifoCapacity keeps the newest points and discards the oldest
-            const series = new XyDataSeries(wasmContext, {
-                fifoCapacity: SAMPLE_RATE * WINDOW,
-                fifoSweeping: SWEEP
-            });
+            // Each line draws one column of the table, chosen with yArrayFilter
             sciChartSurface.renderableSeries.add(
                 new FastLineRenderableSeries(wasmContext, {
                     yAxisId: `channel${index}`,
-                    dataSeries: series,
+                    dataSeries,
+                    yArrayFilter: index,
                     stroke: channel.color,
                     strokeThickness: 2
                 })
             );
-            return series;
         });
 
         let sampleIndex = 0;
@@ -262,7 +268,7 @@ Here is the code for this chart:
                 SWEEP ? ((sampleIndex + i) % (SAMPLE_RATE * WINDOW)) / SAMPLE_RATE : (sampleIndex + i) / SAMPLE_RATE
             );
             sampleIndex += count;
-            dataSeries.forEach((series, channel) => series.appendRange(xValues, readings[channel]));
+            dataSeries.appendRangeN(xValues, readings); // every channel in one call
             const now = sampleIndex / SAMPLE_RATE;
             xAxis.visibleRange = SWEEP ? new NumberRange(0, WINDOW) : new NumberRange(now - WINDOW, now);
         }, 16);
@@ -283,7 +289,7 @@ Here is the code for this chart:
         SciChartSurface,
         NumericAxis,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
         NumberRange,
         EAutoRange,
         EAxisAlignment,
@@ -316,7 +322,17 @@ Here is the code for this chart:
             sciChartSurface.layoutManager.leftOuterAxesLayoutStrategy =
                 new LeftAlignedOuterVerticallyStackedAxisLayoutStrategy();
 
-            const dataSeries = channels.map((channel, index) => {
+            // One TableDataSeries holds the shared time column and one column per channel.
+            // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+            // Float64 keeps full precision. Choose per column to suit your memory and performance needs.
+            // fifoCapacity keeps the newest points and discards the oldest
+            const dataSeries = new TableDataSeries(wasmContext, {
+                arrayCount: channels.length,
+                valueNames: channels.map((channel) => channel.name),
+                fifoCapacity: SAMPLE_RATE * WINDOW,
+                fifoSweeping: SWEEP
+            });
+            channels.forEach((channel, index) => {
                 sciChartSurface.yAxes.add(
                     new NumericAxis(wasmContext, {
                         id: `channel${index}`,
@@ -326,20 +342,16 @@ Here is the code for this chart:
                         visibleRange: channel.range
                     })
                 );
-                // fifoCapacity keeps the newest points and discards the oldest
-                const series = new XyDataSeries(wasmContext, {
-                    fifoCapacity: SAMPLE_RATE * WINDOW,
-                    fifoSweeping: SWEEP
-                });
+                // Each line draws one column of the table, chosen with yArrayFilter
                 sciChartSurface.renderableSeries.add(
                     new FastLineRenderableSeries(wasmContext, {
                         yAxisId: `channel${index}`,
-                        dataSeries: series,
+                        dataSeries,
+                        yArrayFilter: index,
                         stroke: channel.color,
                         strokeThickness: 2
                     })
                 );
-                return series;
             });
 
             let sampleIndex = 0;
@@ -351,7 +363,7 @@ Here is the code for this chart:
                     SWEEP ? ((sampleIndex + i) % (SAMPLE_RATE * WINDOW)) / SAMPLE_RATE : (sampleIndex + i) / SAMPLE_RATE
                 );
                 sampleIndex += count;
-                dataSeries.forEach((series, channel) => series.appendRange(xValues, readings[channel]));
+                dataSeries.appendRangeN(xValues, readings); // every channel in one call
                 const now = sampleIndex / SAMPLE_RATE;
                 xAxis.visibleRange = SWEEP ? new NumberRange(0, WINDOW) : new NumberRange(now - WINDOW, now);
             }, 16);
@@ -365,7 +377,7 @@ Here is the code for this chart:
 
 Key points:
 
-- An [XyDataSeries](https://www.scichart.com/documentation/js/current/typedoc/classes/xydataseries.html) with `fifoCapacity` set keeps only the newest points, as a circular buffer: append new readings with `appendRange()` and the oldest are discarded for you.
+- A [TableDataSeries](https://www.scichart.com/documentation/js/current/typedoc/classes/tabledataseries.html) holds the time column once and a y column for each channel, and each line picks its column with `yArrayFilter`. With `fifoCapacity` set it keeps only the newest points, as a circular buffer: append new readings for every channel in one `appendRangeN()` call and the oldest are discarded for you. Its columns can be Float64 (full precision) or Float32 (half the memory, faster resampling).
 - `fifoSweeping: true` turns the same series into a sweeping display. The x-values must wrap back to 0 at the end of each window, and `fifoSweepingGap` sets the gap ahead of the write point.
 - For scrolling, set the x-axis `visibleRange` to the last `WINDOW` seconds after each update; for sweeping, keep it fixed.
 - `LeftAlignedOuterVerticallyStackedAxisLayoutStrategy` stacks one y-axis per signal, so each channel gets its own lane. Fixed `visibleRange` values stop the lanes rescaling on every frame.
@@ -401,7 +413,7 @@ Wide enough to show several cycles of the pattern you care about, and narrow eno
 
 ### How do I make a strip chart in JavaScript?
 
-With SciChart.js, add a `FastLineRenderableSeries` for each signal, with an `XyDataSeries` whose `fifoCapacity` is the number of points in the time window. Append new readings with `appendRange` and move the x-axis `visibleRange` to follow them. Set `fifoSweeping` to true for a sweeping display. For React, wrap it with `scichart-react`; for Angular, with `scichart-angular`.
+With SciChart.js, put every signal in one `TableDataSeries`, with a shared x column and one y column per signal, and set its `fifoCapacity` to the number of points in the time window. Add a `FastLineRenderableSeries` for each signal, choosing its column with `yArrayFilter`. Append new readings for every channel with `appendRangeN` and move the x-axis `visibleRange` to follow them. Set `fifoSweeping` to true for a sweeping display. For React, wrap it with `scichart-react`; for Angular, with `scichart-angular`.
 
 ## Sources
 

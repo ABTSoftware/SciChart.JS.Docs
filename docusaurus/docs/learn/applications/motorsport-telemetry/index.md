@@ -235,7 +235,8 @@ Here is the code. The lap data is stored as compact binary columns in base64 (ab
         EAutoRange,
         EXyDirection,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
+        type TSciChart,
         SciChartJsNavyTheme,
         CursorModifier,
         MouseWheelZoomModifier,
@@ -273,19 +274,51 @@ Here is the code. The lap data is stored as compact binary columns in base64 (ab
     const group = new SciChartVerticalGroup(); // lines up the panes' y-axes, so their distance axes match
     const xAxes: NumericAxis[] = [];
 
+    // One TableDataSeries per lap: the lap's distances once, plus a column per channel. Every pane draws from these
+    // tables, each line choosing its column with yArrayFilter. Panes made with SciChartSurface.create share one
+    // wasmContext, so they can share data series: the first pane to need the tables makes them.
+    // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+    // Float64 keeps full precision. Choose per column to suit your memory and performance needs. Float64Arrays give
+    // Float64 columns.
+    const channels = ["speed", "throttle", "brake"];
+    let lapTables: TableDataSeries[] | undefined;
+    const getLapTables = (wasmContext: TSciChart) => {
+        if (!lapTables || lapTables[0].getIsDeleted()) {
+            lapTables = laps.map((lap, i) => {
+                // The reference lap's table also holds the delta, which is measured at its distances
+                const valueNames = i === 0 ? [...channels, "delta"] : channels;
+                return new TableDataSeries(wasmContext, {
+                    xValues: lap.distance,
+                    yValuesArray: valueNames.map((name) => (name === "delta" ? delta : lap[name])),
+                    valueNames,
+                    isSorted: true
+                });
+            });
+        }
+        return lapTables;
+    };
+
     const makePane = (pane: (typeof panes)[number]) => async (rootElement: string | HTMLDivElement) => {
         const { wasmContext, sciChartSurface } = await SciChartSurface.create(rootElement, { theme: new SciChartJsNavyTheme() });
         const xAxis = new NumericAxis(wasmContext, { axisTitle: "Lap distance (m)", autoRange: EAutoRange.Once });
         sciChartSurface.xAxes.add(xAxis);
         sciChartSurface.yAxes.add(new NumericAxis(wasmContext, { axisTitle: pane.title, autoRange: EAutoRange.Never, visibleRange: pane.range }));
-        // One line per lap, or the delta
+        // One line per lap, or the delta, each drawing the pane's column of a lap's table
+        const tables = getLapTables(wasmContext);
         const series =
             pane.channel === "delta"
-                ? [{ name: "Delta", colour: "#F6E05E", x: reference.distance, y: delta }]
-                : laps.map((lap) => ({ name: lap.name, colour: lap.colour, x: lap.distance, y: lap[pane.channel] }));
+                ? [{ name: "Delta", colour: "#F6E05E", table: tables[0] }]
+                : laps.map((lap, i) => ({ name: lap.name, colour: lap.colour, table: tables[i] }));
         for (const s of series) {
-            const dataSeries = new XyDataSeries(wasmContext, { dataSeriesName: s.name, xValues: s.x, yValues: s.y, isSorted: true });
-            sciChartSurface.renderableSeries.add(new FastLineRenderableSeries(wasmContext, { dataSeries, stroke: s.colour, strokeThickness: 2 }));
+            sciChartSurface.renderableSeries.add(
+                new FastLineRenderableSeries(wasmContext, {
+                    dataSeries: s.table,
+                    yArrayFilter: pane.channel,
+                    seriesName: s.name,
+                    stroke: s.colour,
+                    strokeThickness: 2
+                })
+            );
         }
         sciChartSurface.chartModifiers.add(
             new CursorModifier({ modifierGroup: "laps", showTooltip: true }), // one crosshair on every pane
@@ -326,7 +359,8 @@ Here is the code. The lap data is stored as compact binary columns in base64 (ab
         EAutoRange,
         EXyDirection,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
+        type TSciChart,
         SciChartJsNavyTheme,
         CursorModifier,
         MouseWheelZoomModifier,
@@ -364,19 +398,51 @@ Here is the code. The lap data is stored as compact binary columns in base64 (ab
     const group = new SciChartVerticalGroup(); // lines up the panes' y-axes, so their distance axes match
     const xAxes: NumericAxis[] = [];
 
+    // One TableDataSeries per lap: the lap's distances once, plus a column per channel. Every pane draws from these
+    // tables, each line choosing its column with yArrayFilter. Panes made with SciChartSurface.create share one
+    // wasmContext, so they can share data series: the first pane to need the tables makes them.
+    // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+    // Float64 keeps full precision. Choose per column to suit your memory and performance needs. Float64Arrays give
+    // Float64 columns.
+    const channels = ["speed", "throttle", "brake"];
+    let lapTables: TableDataSeries[] | undefined;
+    const getLapTables = (wasmContext: TSciChart) => {
+        if (!lapTables || lapTables[0].getIsDeleted()) {
+            lapTables = laps.map((lap, i) => {
+                // The reference lap's table also holds the delta, which is measured at its distances
+                const valueNames = i === 0 ? [...channels, "delta"] : channels;
+                return new TableDataSeries(wasmContext, {
+                    xValues: lap.distance,
+                    yValuesArray: valueNames.map((name) => (name === "delta" ? delta : lap[name])),
+                    valueNames,
+                    isSorted: true
+                });
+            });
+        }
+        return lapTables;
+    };
+
     const makePane = (pane: (typeof panes)[number]) => async (rootElement: string | HTMLDivElement) => {
         const { wasmContext, sciChartSurface } = await SciChartSurface.create(rootElement, { theme: new SciChartJsNavyTheme() });
         const xAxis = new NumericAxis(wasmContext, { axisTitle: "Lap distance (m)", autoRange: EAutoRange.Once });
         sciChartSurface.xAxes.add(xAxis);
         sciChartSurface.yAxes.add(new NumericAxis(wasmContext, { axisTitle: pane.title, autoRange: EAutoRange.Never, visibleRange: pane.range }));
-        // One line per lap, or the delta
+        // One line per lap, or the delta, each drawing the pane's column of a lap's table
+        const tables = getLapTables(wasmContext);
         const series =
             pane.channel === "delta"
-                ? [{ name: "Delta", colour: "#F6E05E", x: reference.distance, y: delta }]
-                : laps.map((lap) => ({ name: lap.name, colour: lap.colour, x: lap.distance, y: lap[pane.channel] }));
+                ? [{ name: "Delta", colour: "#F6E05E", table: tables[0] }]
+                : laps.map((lap, i) => ({ name: lap.name, colour: lap.colour, table: tables[i] }));
         for (const s of series) {
-            const dataSeries = new XyDataSeries(wasmContext, { dataSeriesName: s.name, xValues: s.x, yValues: s.y, isSorted: true });
-            sciChartSurface.renderableSeries.add(new FastLineRenderableSeries(wasmContext, { dataSeries, stroke: s.colour, strokeThickness: 2 }));
+            sciChartSurface.renderableSeries.add(
+                new FastLineRenderableSeries(wasmContext, {
+                    dataSeries: s.table,
+                    yArrayFilter: pane.channel,
+                    seriesName: s.name,
+                    stroke: s.colour,
+                    strokeThickness: 2
+                })
+            );
         }
         sciChartSurface.chartModifiers.add(
             new CursorModifier({ modifierGroup: "laps", showTooltip: true }), // one crosshair on every pane
@@ -414,7 +480,7 @@ Here is the code. The lap data is stored as compact binary columns in base64 (ab
 
 Key points:
 
-- Each lap trace pane is its own `SciChartSurface` with a `FastLineRenderableSeries` per lap. `SciChartVerticalGroup` gives every pane the same y-axis width so the distance axes line up, and a `CursorModifier` with a shared `modifierGroup` draws one crosshair across all of them.
+- Each lap trace pane is its own `SciChartSurface` with a `FastLineRenderableSeries` per lap. Each lap's data is one `TableDataSeries`, shared by every pane: the lap distances once, and a column per channel, which each line picks with `yArrayFilter`. `SciChartVerticalGroup` gives every pane the same y-axis width so the distance axes line up, and a `CursorModifier` with a shared `modifierGroup` draws one crosshair across all of them.
 - The time delta is plain JavaScript: interpolate one lap's elapsed time at the other lap's distances and subtract. Any two laps work, whatever their sample rates.
 - A small `CustomChartModifier2D` turns the mouse position into a lap distance, which moves the markers on the track map and the polar charts. The track map is a line series with a palette provider that colours each point.
 - The g-g diagram is a `SciChartPolarSurface` with a `PolarXyScatterRenderableSeries`; the speed gauge uses `PolarArcAnnotation` arcs on a 270° angular axis.

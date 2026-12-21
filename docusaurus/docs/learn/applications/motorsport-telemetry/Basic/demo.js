@@ -88,6 +88,7 @@ async function motorsportTelemetry(divElementId) {
         PolarXyScatterRenderableSeries,
         EllipsePointMarker,
         XyDataSeries,
+        TableDataSeries,
         DefaultPaletteProvider,
         parseColorToUIntArgb,
         VerticalLineAnnotation,
@@ -178,6 +179,29 @@ async function motorsportTelemetry(divElementId) {
     const panes = [];
     let onCursor = (distance) => {}; // set below, once the map and polar charts exist
 
+    // One TableDataSeries per lap: the lap's distances as the shared X column, plus one Y column per channel.
+    // Each line in the panes draws one column, chosen with yArrayFilter, so each lap's distances are stored once
+    // rather than once per channel. The panes are made with SciChartSurface.create, so they share one
+    // wasmContext and can share data series.
+    const lapChannels = ["speed", "throttle", "brake", "gear"];
+    let lapTables = [];
+    function createLapTables(wasmContext) {
+        return [lapA, lapB].map((lap, i) => {
+            // Lap A's table also holds the delta, which is measured at Lap A's distances
+            const valueNames = i === 0 ? [...lapChannels, "delta"] : lapChannels;
+            // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+            // Float64 keeps full precision. Choose per column to suit your memory and performance needs. These columns
+            // are Float64Arrays, so they are stored as Float64.
+            return new TableDataSeries(wasmContext, {
+                xValues: lap.distance,
+                yValuesArray: valueNames.map((name) => (name === "delta" ? delta : lap[name])),
+                valueNames,
+                isSorted: true,
+                containsNaN: false
+            });
+        });
+    }
+
     // Reports the distance under the mouse, so the map and polar charts can follow the cursor
     class DistanceCursorModifier extends CustomChartModifier2D {
         modifierMouseMove(args) {
@@ -194,6 +218,7 @@ async function motorsportTelemetry(divElementId) {
         const { sciChartSurface, wasmContext } = await SciChartSurface.create(ui.traceDivs[index], {
             theme: new SciChartJsNavyTheme()
         });
+        if (index === 0) lapTables = createLapTables(wasmContext);
         const isLast = index === paneSpecs.length - 1;
         const xAxis = new NumericAxis(wasmContext, {
             axisTitle: isLast ? "Lap distance (m)" : undefined,
@@ -221,28 +246,20 @@ async function motorsportTelemetry(divElementId) {
             sciChartSurface.annotations.add(new HorizontalLineAnnotation({ y1: 0, stroke: "#FFFFFF66", strokeDashArray: [4, 4] }));
             sciChartSurface.renderableSeries.add(
                 new FastLineRenderableSeries(wasmContext, {
-                    dataSeries: new XyDataSeries(wasmContext, {
-                        dataSeriesName: "Lap B − Lap A",
-                        xValues: lapA.distance,
-                        yValues: delta,
-                        isSorted: true,
-                        containsNaN: false
-                    }),
+                    dataSeries: lapTables[0],
+                    yArrayFilter: "delta",
+                    seriesName: "Lap B − Lap A",
                     stroke: "#F6E05E",
                     strokeThickness: 2
                 })
             );
         } else {
-            [lapA, lapB].forEach((lap, i) =>
+            lapTables.forEach((table, i) =>
                 sciChartSurface.renderableSeries.add(
                     new FastLineRenderableSeries(wasmContext, {
-                        dataSeries: new XyDataSeries(wasmContext, {
-                            dataSeriesName: LAPS[i].name,
-                            xValues: lap.distance,
-                            yValues: lap[spec.channel],
-                            isSorted: true,
-                            containsNaN: false
-                        }),
+                        dataSeries: table,
+                        yArrayFilter: spec.channel,
+                        seriesName: LAPS[i].name,
                         stroke: LAPS[i].colour,
                         strokeThickness: 2,
                         isDigitalLine: spec.channel === "gear" // gear changes are steps

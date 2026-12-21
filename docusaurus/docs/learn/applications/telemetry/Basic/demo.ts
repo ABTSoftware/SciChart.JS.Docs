@@ -164,7 +164,8 @@ async function telemetryDashboard(divElementId) {
         ECoordinateMode,
         EStrokePaletteMode,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         DefaultPaletteProvider,
         parseColorToUIntArgb,
         VerticalLineAnnotation,
@@ -194,8 +195,9 @@ async function telemetryDashboard(divElementId) {
 
     const group = new SciChartVerticalGroup(); // lines up the panes' y-axes so their time axes match
     const panes = [];
-    // For each channel: its data series, its line and how many samples have been appended so far
+    // For each channel: its line. For each pane: one table of its channels, and how many samples have been appended
     const lines = { altitude: null, speed: null, acceleration: null, vibration: null, temperature: null };
+    const tables = [];
     for (const [index, spec] of paneSpecs.entries()) {
         const { sciChartSurface, wasmContext } = await SciChartSurface.create(ui.panes[index], {
             theme: new SciChartJsNavyTheme()
@@ -209,6 +211,20 @@ async function telemetryDashboard(divElementId) {
             drawMinorGridLines: false
         });
         sciChartSurface.xAxes.add(xAxis);
+
+        // The channels in a pane are sampled at the same rate, so they share their time values. One table holds
+        // them: the times once, and a column of values per channel. Each line draws one column.
+        const paneChannels = spec.right ? [spec, spec.right] : [spec];
+        // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+        // Float64 keeps full precision. Choose per column to suit your memory and performance needs.
+        const dataSeries = new TableDataSeries(wasmContext, {
+            arrayCount: paneChannels.length,
+            valueNames: paneChannels.map((channelSpec) => channelSpec.channel),
+            valueDataTypes: paneChannels.map(() => ENumericDataType.Float64),
+            isSorted: true,
+            containsNaN: false
+        });
+        tables.push({ dataSeries, names: paneChannels.map((channelSpec) => channelSpec.channel), appended: 0 });
 
         const addChannel = (axisSpec, alignment) => {
             const yAxisId = alignment === EAxisAlignment.Right ? "right" : "left";
@@ -224,19 +240,16 @@ async function telemetryDashboard(divElementId) {
                     drawMinorGridLines: false
                 })
             );
-            const dataSeries = new XyDataSeries(wasmContext, {
-                dataSeriesName: axisSpec.name,
-                isSorted: true,
-                containsNaN: false
-            });
             const line = new FastLineRenderableSeries(wasmContext, {
                 dataSeries,
+                yArrayFilter: axisSpec.channel, // the table column this line draws
+                seriesName: axisSpec.name, // for the tooltip
                 yAxisId,
                 stroke: axisSpec.colour,
                 strokeThickness: axisSpec.channel === "vibration" ? 1 : 2
             });
             sciChartSurface.renderableSeries.add(line);
-            lines[axisSpec.channel] = { dataSeries, line, appended: 0 };
+            lines[axisSpec.channel] = line;
         };
         addChannel(spec, EAxisAlignment.Left);
         if (spec.right) addChannel(spec.right, EAxisAlignment.Right);
@@ -317,7 +330,7 @@ async function telemetryDashboard(divElementId) {
     const alarmPalette = new DefaultPaletteProvider();
     alarmPalette.strokePaletteMode = EStrokePaletteMode.SOLID;
     alarmPalette.overrideStrokeArgb = (x, y) => (y > limit ? alarmArgb : undefined);
-    lines.temperature.line.paletteProvider = alarmPalette;
+    lines.temperature.paletteProvider = alarmPalette;
 
     function setLimit(value) {
         limit = Math.round(value);
@@ -374,19 +387,21 @@ async function telemetryDashboard(divElementId) {
     let stride = 1; // vibration display: 1 = every sample, 20 = every 20th
 
     function appendUpTo(time) {
-        for (const [name, entry] of Object.entries(lines)) {
-            const channel = channels[name];
-            const step = name === "vibration" ? stride : 1;
-            const end = Math.min(channel.x.length, Math.floor(time * channel.rate + 1e-9) + 1);
+        for (const table of tables) {
+            const paneChannels = table.names.map((name) => channels[name]);
+            const first = paneChannels[0]; // the pane's channels share their times and rate
+            const step = table.names[0] === "vibration" ? stride : 1;
+            const end = Math.min(first.x.length, Math.floor(time * first.rate + 1e-9) + 1);
             const xs = [];
-            const ys = [];
-            let i = entry.appended;
+            const columns = paneChannels.map(() => []);
+            let i = table.appended;
             for (; i < end; i += step) {
-                xs.push(channel.x[i]);
-                ys.push(channel.y[i]);
+                xs.push(first.x[i]);
+                paneChannels.forEach((channel, k) => columns[k].push(channel.y[i]));
             }
-            if (xs.length) entry.dataSeries.appendRange(xs, ys);
-            entry.appended = Math.max(entry.appended, i);
+            // One call appends the times and every column
+            if (xs.length) table.dataSeries.appendRangeN(xs, columns);
+            table.appended = Math.max(table.appended, i);
         }
         panes.forEach((pane) => pane.markers.forEach((marker, k) => (marker.isHidden = events[k].time > time)));
         playTime = Math.min(time, RECORD_SECONDS);
@@ -394,9 +409,9 @@ async function telemetryDashboard(divElementId) {
     }
 
     function restartFrom(time) {
-        for (const entry of Object.values(lines)) {
-            entry.dataSeries.clear();
-            entry.appended = 0;
+        for (const table of tables) {
+            table.dataSeries.clear();
+            table.appended = 0;
         }
         appendUpTo(time);
     }
@@ -430,8 +445,9 @@ async function telemetryDashboard(divElementId) {
     ui.strideSelect.addEventListener("change", () => {
         // Redraw the vibration channel from the start at the new sample spacing
         stride = Number(ui.strideSelect.value);
-        lines.vibration.dataSeries.clear();
-        lines.vibration.appended = 0;
+        const vibrationTable = tables.find((table) => table.names.includes("vibration"));
+        vibrationTable.dataSeries.clear();
+        vibrationTable.appended = 0;
         appendUpTo(playTime);
     });
 
