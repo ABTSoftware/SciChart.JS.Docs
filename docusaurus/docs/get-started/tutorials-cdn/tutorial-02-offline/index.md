@@ -64,8 +64,8 @@ async function initSciChart() {
 }
 
 SciChartSurface.configure({
-  wasmUrl: `scichart/6.0.0-alpha.193/scichart.wasm`,
-  wasmNoSimdUrl: `scichart/6.0.0-alpha.193/scichart-nosimd.wasm`,
+  wasmUrl: `scichart/6.1.1/scichart.wasm`,
+  wasmNoSimdUrl: `scichart/6.1.1/scichart-nosimd.wasm`,
 });
 
 initSciChart();
@@ -80,7 +80,7 @@ initSciChart();
     <!-- Ensure you have the correct path to the SciChart.js library locally -->
     <!-- and use crossorigin=anonymous to avoid CORS issues -->
     <script
-      src="scichart/6.0.0-alpha.193/index.min.js"
+      src="scichart/6.1.1/index.min.js"
       crossorigin="anonymous"
     ></script>
     <!-- #endregion -->
@@ -115,7 +115,7 @@ You can use these links to download files:
 * https://cdn.jsdelivr.net/npm/scichart@6/_wasm/scichart-charting3d-nosimd.wasm (in case you need 3D charts)
 
 :::tip
-Use your version instead of `6.0.0-alpha.193`
+Use your version instead of `6.1.1`
 :::
 
 ### Optional: the 64-bit (wasm64) engine
@@ -132,9 +132,9 @@ Then point SciChart at the 64-bit binary and turn wasm64 on before creating any 
 const { SciChartSurface, SciChartDefaults, EUseWasm64 } = SciChart;
 
 SciChartSurface.configure({
-  wasmUrl: `scichart/6.0.0-alpha.193/scichart.wasm`,
-  wasmNoSimdUrl: `scichart/6.0.0-alpha.193/scichart-nosimd.wasm`,
-  wasm64Url: `scichart/6.0.0-alpha.193/scichart-64.wasm`,
+  wasmUrl: `scichart/6.1.1/scichart.wasm`,
+  wasmNoSimdUrl: `scichart/6.1.1/scichart-nosimd.wasm`,
+  wasm64Url: `scichart/6.1.1/scichart-64.wasm`,
 });
 // wasm64 where the browser supports it, wasm32 everywhere else
 SciChartDefaults.useWasm64 = EUseWasm64.Auto;
