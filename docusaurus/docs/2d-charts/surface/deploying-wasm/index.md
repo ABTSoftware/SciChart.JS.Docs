@@ -158,6 +158,10 @@ If your application must load wasm files offline (does not have an internet conn
 
 To find out how to do this, see [Tutorial 02 - Including index.min.js and WebAssembly Files offline](/get-started/tutorials-cdn/tutorial-02-offline/).
 
+:::info
+If you self-host `index.min.js` / `index.min.mjs` and enable the [64-bit (Memory64) build](/2d-charts/surface/larger-datasets-with-wasm64/), also serve `index-64.min.js` / `index-64.min.mjs` **from the same folder as the bundle**. It is the wasm64 loader, fetched only when wasm64 is used, and it is in the `scichart` npm package next to `index.min.js`. Apps that bundle SciChart from npm don't need it.
+:::
+
 Loading Wasm for 3D Charts
 --------------------------
 

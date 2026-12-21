@@ -99,6 +99,8 @@ v6 adds an optional **64-bit WebAssembly build** (`-sMEMORY64=1`), raising the m
 
 Memory64 is currently a Chromium-first feature, so the wasm32 build remains the default path everywhere else.
 
+With the browser bundle, the wasm64 loader is a separate file, `index-64.min.js` / `index-64.min.mjs`, fetched from the bundle's folder only when wasm64 is used. It was renamed from `scichart.browser.wasm64.js` / `.mjs` (6.0.19). If it can't be loaded, `EUseWasm64.Auto` warns and falls back to wasm32. See [Deploying the binaries](/2d-charts/surface/larger-datasets-with-wasm64/#deploying-the-binaries).
+
 See [Larger Datasets with 64-bit WebAssembly](/2d-charts/surface/larger-datasets-with-wasm64/) for how much more data this buys you, the trade-offs, how it interacts with SIMD, and every related setting.
 
 ## One modular wasm build for 2D and 3D
