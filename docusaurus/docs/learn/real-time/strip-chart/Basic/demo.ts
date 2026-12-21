@@ -103,7 +103,8 @@ async function stripChart(divElementId) {
         SciChartSurface,
         NumericAxis,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         EllipsePointMarker,
         NumberRange,
         Thickness,
@@ -162,8 +163,11 @@ async function stripChart(divElementId) {
                 drawMinorGridLines: false
             })
         );
+        // Each line draws one column of the shared table, chosen with yArrayFilter
         const line = new FastLineRenderableSeries(wasmContext, {
             yAxisId: `channel${index}`,
+            yArrayFilter: index,
+            seriesName: channel.name,
             stroke: channel.color,
             strokeThickness: 2,
             // A dot on the newest point shows where the trace is being drawn
@@ -183,7 +187,7 @@ async function stripChart(divElementId) {
     let isSweeping = false;
     let isPaused = false;
     let sampleIndex = 0; // samples drawn in the current mode
-    let dataSeries = []; // one XyDataSeries per channel
+    let dataSeries; // one TableDataSeries: the time column once, and a column for each channel
 
     // fifoCapacity keeps the newest CAPACITY points and discards older ones automatically (a circular buffer).
     // fifoSweeping makes the buffer wrap around: new points overwrite the oldest, from left to right.
@@ -191,19 +195,20 @@ async function stripChart(divElementId) {
         isSweeping = sweeping;
         sampleIndex = 0;
         const oldSeries = dataSeries;
-        dataSeries = channels.map(
-            (channel) =>
-                new XyDataSeries(wasmContext, {
-                    dataSeriesName: channel.name,
-                    fifoCapacity: CAPACITY,
-                    fifoSweeping: sweeping,
-                    fifoSweepingGap: sweeping ? SAMPLE_RATE / 5 : undefined, // a 0.2 s gap ahead of the sweep
-                    containsNaN: false,
-                    isSorted: !sweeping
-                })
-        );
-        lines.forEach((line, index) => (line.dataSeries = dataSeries[index]));
-        oldSeries.forEach((series) => series.delete());
+        // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+        // Float64 keeps full precision. Choose per column to suit your memory and performance needs.
+        dataSeries = new TableDataSeries(wasmContext, {
+            arrayCount: channels.length,
+            valueNames: channels.map((channel) => channel.name),
+            valueDataTypes: channels.map(() => ENumericDataType.Float64),
+            fifoCapacity: CAPACITY,
+            fifoSweeping: sweeping,
+            fifoSweepingGap: sweeping ? SAMPLE_RATE / 5 : undefined, // a 0.2 s gap ahead of the sweep
+            containsNaN: false,
+            isSorted: !sweeping
+        });
+        lines.forEach((line) => (line.dataSeries = dataSeries));
+        oldSeries?.delete();
         xAxis.axisTitle = sweeping ? "Time in sweep (s)" : "Time (s)";
         appendSamples(CAPACITY); // start with a full window of data
         return sweeping;
@@ -217,7 +222,7 @@ async function stripChart(divElementId) {
             xValues.push(isSweeping ? (sampleIndex % CAPACITY) / SAMPLE_RATE : sampleIndex / SAMPLE_RATE);
             nextSample().forEach((value, channel) => yValues[channel].push(value));
         }
-        dataSeries.forEach((series, channel) => series.appendRange(xValues, yValues[channel]));
+        dataSeries.appendRangeN(xValues, yValues); // every channel in one call
         showWindow();
     }
 

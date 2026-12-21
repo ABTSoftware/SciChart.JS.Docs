@@ -59,7 +59,7 @@ datePublished: 2026-11-27
                 {
                     "@type": "Question",
                     "name": "How do I draw a real-time EEG chart in JavaScript?",
-                    "acceptedAnswer": { "@type": "Answer", "text": "Put every channel on one chart with one y-axis per channel, stacked vertically, and a shared time axis. Give each channel a FIFO data series with a capacity of one page of samples, and append each frame's new samples as typed arrays in one call per channel. SciChart.js does this with LeftAlignedOuterVerticallyStackedAxisLayoutStrategy, XyDataSeries with fifoCapacity and appendRange." }
+                    "acceptedAnswer": { "@type": "Answer", "text": "Put every channel on one chart with one y-axis per channel, stacked vertically, and a shared time axis. Keep every channel in one FIFO data series with a capacity of one page of samples, the times shared and one column per channel, and append each frame's new samples for all the channels as typed arrays in one call. SciChart.js does this with LeftAlignedOuterVerticallyStackedAxisLayoutStrategy, a TableDataSeries with fifoCapacity and Float32 columns, and appendRangeN." }
                 }
             ]
         })}
@@ -272,7 +272,8 @@ Here is the code for this chart. The EEG model, the band-power calculation and t
         EAxisAlignment,
         EXyDirection,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         LeftAlignedOuterVerticallyStackedAxisLayoutStrategy,
         SciChartJsNavyTheme,
         CursorModifier,
@@ -295,7 +296,19 @@ Here is the code for this chart. The EEG model, the band-power calculation and t
 
         // One y-axis per channel, stacked down the left side, negative up as on an EEG
         sciChartSurface.layoutManager.leftOuterAxesLayoutStrategy = new LeftAlignedOuterVerticallyStackedAxisLayoutStrategy();
-        const dataSeries = CHANNELS.map((name, i) => {
+        // One table holds every channel: the sample times once, and a column of voltages per channel.
+        // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+        // Float64 keeps full precision. Choose per column to suit your memory and performance needs. Float32 suits EEG:
+        // signals of a few hundred microvolts need far fewer than Float32's ~7 significant digits.
+        const table = new TableDataSeries(wasmContext, {
+            arrayCount: CHANNELS.length,
+            valueNames: CHANNELS,
+            valueDataTypes: CHANNELS.map(() => ENumericDataType.Float32),
+            fifoCapacity: SAMPLE_RATE * SECONDS, // keeps one page, discards older samples
+            isSorted: true,
+            containsNaN: false
+        });
+        CHANNELS.forEach((name, i) => {
             sciChartSurface.yAxes.add(
                 new NumericAxis(wasmContext, {
                     id: `ch${i}`,
@@ -310,16 +323,10 @@ Here is the code for this chart. The EEG model, the band-power calculation and t
                     drawMinorGridLines: false
                 })
             );
-            const series = new XyDataSeries(wasmContext, {
-                dataSeriesName: name,
-                fifoCapacity: SAMPLE_RATE * SECONDS, // keeps one page, discards older samples
-                isSorted: true,
-                containsNaN: false
-            });
+            // Each line draws one column of the table, chosen with yArrayFilter
             sciChartSurface.renderableSeries.add(
-                new FastLineRenderableSeries(wasmContext, { yAxisId: `ch${i}`, dataSeries: series, stroke: "#50C7E0" })
+                new FastLineRenderableSeries(wasmContext, { yAxisId: `ch${i}`, dataSeries: table, yArrayFilter: i, seriesName: name, stroke: "#50C7E0" })
             );
-            return series;
         });
         sciChartSurface.chartModifiers.add(
             new CursorModifier({ showTooltip: true }),
@@ -327,11 +334,11 @@ Here is the code for this chart. The EEG model, the band-power calculation and t
             new ZoomPanModifier({ xyDirection: EXyDirection.XDirection })
         );
 
-        // Append the samples that arrived since the last frame: one appendRange per channel, as typed arrays
+        // Append the samples that arrived since the last frame: one appendRangeN call for all the channels, as typed arrays
         let sample = 0;
         let frame = requestAnimationFrame(function update() {
-            const { times, channels }: { times: Float64Array; channels: Float64Array[] } = getYourNewEegSamples(); // e.g. from a WebSocket
-            channels.forEach((values, i) => dataSeries[i].appendRange(times, values));
+            const { times, channels }: { times: Float64Array; channels: Float32Array[] } = getYourNewEegSamples(); // e.g. from a WebSocket
+            table.appendRangeN(times, channels);
             sample += times.length;
             const now = sample / SAMPLE_RATE;
             xAxis.visibleRange = new NumberRange(now - SECONDS, now);
@@ -356,7 +363,8 @@ Here is the code for this chart. The EEG model, the band-power calculation and t
         EAxisAlignment,
         EXyDirection,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         LeftAlignedOuterVerticallyStackedAxisLayoutStrategy,
         SciChartJsNavyTheme,
         CursorModifier,
@@ -386,7 +394,19 @@ Here is the code for this chart. The EEG model, the band-power calculation and t
 
             // One y-axis per channel, stacked down the left side, negative up as on an EEG
             sciChartSurface.layoutManager.leftOuterAxesLayoutStrategy = new LeftAlignedOuterVerticallyStackedAxisLayoutStrategy();
-            const dataSeries = CHANNELS.map((name, i) => {
+            // One table holds every channel: the sample times once, and a column of voltages per channel.
+            // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+            // Float64 keeps full precision. Choose per column to suit your memory and performance needs. Float32 suits EEG:
+            // signals of a few hundred microvolts need far fewer than Float32's ~7 significant digits.
+            const table = new TableDataSeries(wasmContext, {
+                arrayCount: CHANNELS.length,
+                valueNames: CHANNELS,
+                valueDataTypes: CHANNELS.map(() => ENumericDataType.Float32),
+                fifoCapacity: SAMPLE_RATE * SECONDS, // keeps one page, discards older samples
+                isSorted: true,
+                containsNaN: false
+            });
+            CHANNELS.forEach((name, i) => {
                 sciChartSurface.yAxes.add(
                     new NumericAxis(wasmContext, {
                         id: `ch${i}`,
@@ -401,16 +421,10 @@ Here is the code for this chart. The EEG model, the band-power calculation and t
                         drawMinorGridLines: false
                     })
                 );
-                const series = new XyDataSeries(wasmContext, {
-                    dataSeriesName: name,
-                    fifoCapacity: SAMPLE_RATE * SECONDS, // keeps one page, discards older samples
-                    isSorted: true,
-                    containsNaN: false
-                });
+                // Each line draws one column of the table, chosen with yArrayFilter
                 sciChartSurface.renderableSeries.add(
-                    new FastLineRenderableSeries(wasmContext, { yAxisId: `ch${i}`, dataSeries: series, stroke: "#50C7E0" })
+                    new FastLineRenderableSeries(wasmContext, { yAxisId: `ch${i}`, dataSeries: table, yArrayFilter: i, seriesName: name, stroke: "#50C7E0" })
                 );
-                return series;
             });
             sciChartSurface.chartModifiers.add(
                 new CursorModifier({ showTooltip: true }),
@@ -418,11 +432,11 @@ Here is the code for this chart. The EEG model, the band-power calculation and t
                 new ZoomPanModifier({ xyDirection: EXyDirection.XDirection })
             );
 
-            // Append the samples that arrived since the last frame: one appendRange per channel, as typed arrays
+            // Append the samples that arrived since the last frame: one appendRangeN call for all the channels, as typed arrays
             let sample = 0;
             let frame = requestAnimationFrame(function update() {
-                const { times, channels }: { times: Float64Array; channels: Float64Array[] } = getYourNewEegSamples(); // e.g. from a WebSocket
-                channels.forEach((values, i) => dataSeries[i].appendRange(times, values));
+                const { times, channels }: { times: Float64Array; channels: Float32Array[] } = getYourNewEegSamples(); // e.g. from a WebSocket
+                table.appendRangeN(times, channels);
                 sample += times.length;
                 const now = sample / SAMPLE_RATE;
                 xAxis.visibleRange = new NumberRange(now - SECONDS, now);
@@ -439,8 +453,9 @@ Here is the code for this chart. The EEG model, the band-power calculation and t
 Key points:
 
 - `LeftAlignedOuterVerticallyStackedAxisLayoutStrategy` on `sciChartSurface.layoutManager` stacks the y-axes down the left side, so each channel gets its own lane on one chart, with one shared time axis, one canvas and one cursor. `flippedCoordinates: true` draws negative upwards, as EEG convention requires, and the axis range comes from the sensitivity: a lane *h* mm tall at 7 µV/mm spans 7*h* µV.
-- Each channel's `XyDataSeries` has `fifoCapacity` set to one page of samples, so old samples drop off without any buffer code of your own. Set `fifoSweeping: true` (with the x-values wrapping round at the end of the page) for a monitor-style sweep instead of a scroll.
-- Every animation frame appends the new samples with one `appendRange` call per channel, using typed arrays (`Float64Array`) reused from frame to frame, inside `suspendUpdates()` and `resumeUpdates()` so all the channels redraw once.
+- One `TableDataSeries` holds every channel: the sample times once, shared by all the channels, and one column of voltages per channel. Each line draws its own column, chosen with `yArrayFilter`. The table has `fifoCapacity` set to one page of samples, so old samples drop off without any buffer code of your own. Set `fifoSweeping: true` (with the x-values wrapping round at the end of the page) for a monitor-style sweep instead of a scroll.
+- The voltage columns are Float32 (`ENumericDataType.Float32` in `valueDataTypes`), which halves their memory and makes resampling faster: EEG signals need far fewer than Float32's ~7 significant digits. The time values stay Float64. `TableDataSeries` supports Float32 and Float64 columns, so choose per column to suit your memory and performance needs.
+- Every animation frame appends the new samples of all the channels with one `appendRangeN` call, using typed arrays (`Float64Array` for the times, `Float32Array` for the voltages) reused from frame to frame, inside `suspendUpdates()` and `resumeUpdates()` so all the channels redraw once.
 - The event markers are `VerticalLineAnnotation`s with an axis label, and the band-power chart is a second, small chart with a `FastColumnRenderableSeries`.
 
 **See it in the demo app:** [JavaScript vertically stacked axes chart](https://www.scichart.com/demo/javascript/vertically-stacked-axes) · [React vertically stacked axes chart](https://www.scichart.com/demo/react/vertically-stacked-axes) · [Angular vertically stacked axes chart](https://www.scichart.com/demo/angular/vertically-stacked-axes), and for live medical signals, [JavaScript ECG vital signs chart](https://www.scichart.com/demo/javascript/vital-signs-ecg-medical-chart-example) and [JavaScript real-time chart performance](https://www.scichart.com/demo/javascript/chart-realtime-performance-demo).
@@ -471,7 +486,7 @@ An EEG measures the brain's electrical activity as it happens, millisecond by mi
 
 ### How do I draw a real-time EEG chart in JavaScript?
 
-Put every channel on one chart with one y-axis per channel, stacked vertically, and a shared time axis. Give each channel a FIFO data series with a capacity of one page of samples, and append each frame's new samples as typed arrays in one call per channel. SciChart.js does this with LeftAlignedOuterVerticallyStackedAxisLayoutStrategy, XyDataSeries with fifoCapacity and appendRange.
+Put every channel on one chart with one y-axis per channel, stacked vertically, and a shared time axis. Keep every channel in one FIFO data series with a capacity of one page of samples, the times shared and one column per channel, and append each frame's new samples for all the channels as typed arrays in one call. SciChart.js does this with LeftAlignedOuterVerticallyStackedAxisLayoutStrategy, a TableDataSeries with fifoCapacity and Float32 columns, and appendRangeN.
 
 ## Sources
 

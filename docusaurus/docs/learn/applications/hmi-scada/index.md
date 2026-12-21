@@ -67,7 +67,7 @@ datePublished: 2026-11-20
                 {
                     "@type": "Question",
                     "name": "How do I make an HMI trend chart in JavaScript?",
-                    "acceptedAnswer": { "@type": "Answer", "text": "Use a charting library that handles real-time data. In SciChart.js, give each process tag its own y-axis with a fixed range, stack the axes with a vertically stacked axis layout, append readings to XyDataSeries with fifoCapacity set, and move the time axis's visible range to follow the newest reading. Add HorizontalLineAnnotation lines for the alarm limits; with isEditable they can be dragged." }
+                    "acceptedAnswer": { "@type": "Answer", "text": "Use a charting library that handles real-time data. In SciChart.js, give each process tag its own y-axis with a fixed range, stack the axes with a vertically stacked axis layout, append readings to a TableDataSeries (one column per tag) with fifoCapacity set, and move the time axis's visible range to follow the newest reading. Add HorizontalLineAnnotation lines for the alarm limits; with isEditable they can be dragged." }
                 }
             ]
         })}
@@ -259,7 +259,8 @@ Here is the code for this chart. The process simulation and the alarm logic are 
         EAxisAlignment,
         EXyDirection,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         HorizontalLineAnnotation,
         LeftAlignedOuterVerticallyStackedAxisLayoutStrategy,
         SciChartJsNavyTheme,
@@ -286,7 +287,17 @@ Here is the code for this chart. The process simulation and the alarm logic are 
         sciChartSurface.layoutManager.leftOuterAxesLayoutStrategy =
             new LeftAlignedOuterVerticallyStackedAxisLayoutStrategy();
 
-        const series = pens.map((pen, i) => {
+        // One table holds every pen: the times once, and a column of values for each pen.
+        // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+        // Float64 keeps full precision. Choose per column to suit your memory and performance needs.
+        const table = new TableDataSeries(wasmContext, {
+            arrayCount: pens.length,
+            valueNames: pens.map((pen) => pen.tag),
+            valueDataTypes: pens.map(() => ENumericDataType.Float64),
+            fifoCapacity: 7200
+        });
+
+        pens.forEach((pen, i) => {
             sciChartSurface.yAxes.add(
                 new NumericAxis(wasmContext, {
                     id: `pen${i}`,
@@ -296,9 +307,14 @@ Here is the code for this chart. The process simulation and the alarm logic are 
                     visibleRange: new NumberRange(pen.min, pen.max)
                 })
             );
-            const data = new XyDataSeries(wasmContext, { dataSeriesName: pen.tag, fifoCapacity: 7200 });
             sciChartSurface.renderableSeries.add(
-                new FastLineRenderableSeries(wasmContext, { dataSeries: data, yAxisId: `pen${i}`, stroke: pen.color })
+                new FastLineRenderableSeries(wasmContext, {
+                    dataSeries: table,
+                    yArrayFilter: i, // the pen's column of the table
+                    seriesName: pen.tag,
+                    yAxisId: `pen${i}`,
+                    stroke: pen.color
+                })
             );
             // Draggable alarm limits
             for (const limit of [pen.hi, pen.lo]) {
@@ -312,12 +328,11 @@ Here is the code for this chart. The process simulation and the alarm logic are 
                     })
                 );
             }
-            return data;
         });
 
-        // Append each new reading and keep the newest 10 minutes in view
+        // Append each new reading (one row: a value for every pen) and keep the newest 10 minutes in view
         const unsubscribe = subscribeToYourTags((time: number, values: number[]) => {
-            series.forEach((data, i) => data.append(time, values[i]));
+            table.appendN(time, values);
             xAxis.visibleRange = new NumberRange(time - 600, time);
         });
         sciChartSurface.addDeletable({ delete: unsubscribe });
@@ -348,7 +363,8 @@ Here is the code for this chart. The process simulation and the alarm logic are 
         EAxisAlignment,
         EXyDirection,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         HorizontalLineAnnotation,
         LeftAlignedOuterVerticallyStackedAxisLayoutStrategy,
         SciChartJsNavyTheme,
@@ -382,7 +398,17 @@ Here is the code for this chart. The process simulation and the alarm logic are 
             sciChartSurface.layoutManager.leftOuterAxesLayoutStrategy =
                 new LeftAlignedOuterVerticallyStackedAxisLayoutStrategy();
 
-            const series = pens.map((pen, i) => {
+            // One table holds every pen: the times once, and a column of values for each pen.
+            // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+            // Float64 keeps full precision. Choose per column to suit your memory and performance needs.
+            const table = new TableDataSeries(wasmContext, {
+                arrayCount: pens.length,
+                valueNames: pens.map((pen) => pen.tag),
+                valueDataTypes: pens.map(() => ENumericDataType.Float64),
+                fifoCapacity: 7200
+            });
+
+            pens.forEach((pen, i) => {
                 sciChartSurface.yAxes.add(
                     new NumericAxis(wasmContext, {
                         id: `pen${i}`,
@@ -392,9 +418,14 @@ Here is the code for this chart. The process simulation and the alarm logic are 
                         visibleRange: new NumberRange(pen.min, pen.max)
                     })
                 );
-                const data = new XyDataSeries(wasmContext, { dataSeriesName: pen.tag, fifoCapacity: 7200 });
                 sciChartSurface.renderableSeries.add(
-                    new FastLineRenderableSeries(wasmContext, { dataSeries: data, yAxisId: `pen${i}`, stroke: pen.color })
+                    new FastLineRenderableSeries(wasmContext, {
+                        dataSeries: table,
+                        yArrayFilter: i, // the pen's column of the table
+                        seriesName: pen.tag,
+                        yAxisId: `pen${i}`,
+                        stroke: pen.color
+                    })
                 );
                 // Draggable alarm limits
                 for (const limit of [pen.hi, pen.lo]) {
@@ -408,12 +439,11 @@ Here is the code for this chart. The process simulation and the alarm logic are 
                         })
                     );
                 }
-                return data;
             });
 
-            // Append each new reading and keep the newest 10 minutes in view
+            // Append each new reading (one row: a value for every pen) and keep the newest 10 minutes in view
             const unsubscribe = subscribeToYourTags((time: number, values: number[]) => {
-                series.forEach((data, i) => data.append(time, values[i]));
+                table.appendN(time, values);
                 xAxis.visibleRange = new NumberRange(time - 600, time);
             });
             sciChartSurface.addDeletable({ delete: unsubscribe });
@@ -433,7 +463,7 @@ Here is the code for this chart. The process simulation and the alarm logic are 
 Key points:
 
 - `LeftAlignedOuterVerticallyStackedAxisLayoutStrategy` stacks the left-hand y-axes into lanes, and each `FastLineRenderableSeries` is tied to its lane by `yAxisId`. Fixed `visibleRange`s with `autoRange: EAutoRange.Never` keep each scale still.
-- `XyDataSeries` with `fifoCapacity` keeps the newest readings (two hours here) and drops the oldest, so memory stays flat however long the trend runs. Moving the `DateTimeNumericAxis`'s `visibleRange` makes it scroll; when the user zooms or pans, `visibleRangeChanged` pauses it.
+- One `TableDataSeries` holds every pen: the times once, and a column of values per tag. Each line draws its column, chosen with `yArrayFilter`, and `appendN` adds a reading for every pen in one call. Its `fifoCapacity` keeps the newest readings (two hours here) and drops the oldest, so memory stays flat however long the trend runs. Moving the `DateTimeNumericAxis`'s `visibleRange` makes it scroll; when the user zooms or pans, `visibleRangeChanged` pauses it.
 - Each alarm limit is a `HorizontalLineAnnotation` with `isEditable: true`, so it can be dragged; its `onDrag` callback updates the limit the alarm logic uses.
 - A line segment has one colour, so a [render data transform](/2d-charts/chart-types/render-data-transforms-api/) (`XyBaseRenderDataTransform`) adds a point wherever a segment crosses a limit, just before drawing. The data series isn't changed, so tooltips still show the real readings. Setting `requiresTransform` to true reruns it when a limit is dragged.
 - A [palette provider](/2d-charts/chart-types/palette-provider-api/fast-line-renderable-series/) then colours each split segment: `overrideStrokeArgb` returns red when the segment's midpoint is beyond a limit.
@@ -471,7 +501,7 @@ A deadband is a margin a value must move back inside an alarm limit before the a
 
 ### How do I make an HMI trend chart in JavaScript?
 
-Use a charting library that handles real-time data. In SciChart.js, give each process tag its own y-axis with a fixed range, stack the axes with a vertically stacked axis layout, append readings to XyDataSeries with fifoCapacity set, and move the time axis's visible range to follow the newest reading. Add HorizontalLineAnnotation lines for the alarm limits; with isEditable they can be dragged.
+Use a charting library that handles real-time data. In SciChart.js, give each process tag its own y-axis with a fixed range, stack the axes with a vertically stacked axis layout, append readings to a TableDataSeries (one column per tag) with fifoCapacity set, and move the time axis's visible range to follow the newest reading. Add HorizontalLineAnnotation lines for the alarm limits; with isEditable they can be dragged.
 
 ## Sources
 

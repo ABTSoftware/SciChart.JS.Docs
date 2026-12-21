@@ -86,7 +86,8 @@ async function bigDataChart(divElementId) {
         SciChartSurface,
         NumericAxis,
         NumberRange,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         FastLineRenderableSeries,
         ENumericFormat,
         SciChartJsNavyTheme,
@@ -107,47 +108,59 @@ async function bigDataChart(divElementId) {
         new NumericAxis(wasmContext, { axisTitle: "Value", growBy: new NumberRange(0.25, 0.05) })
     );
 
-    // One data series per signal. The flags tell the chart what the data looks like, so it can skip checking.
+    // One table holds every signal: the shared X values once, and one Y column per signal.
+    // The flags tell the chart what the data looks like, so it can skip checking.
+    // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+    // Float64 keeps full precision. Choose per column to suit your memory and performance needs.
     const colours = ["#50C7E0", "#F48420", "#AE418D", "#68BCAE", "#EC0F6C"];
-    const dataSeries = colours.map((colour, index) => {
-        const series = new XyDataSeries(wasmContext, {
-            dataSeriesName: `Signal ${index + 1}`,
-            dataIsSortedInX: true,
-            dataEvenlySpacedInX: true,
-            containsNaN: false
-        });
+    const signalNames = colours.map((_, index) => `Signal ${index + 1}`);
+    const table = new TableDataSeries(wasmContext, {
+        arrayCount: signalNames.length,
+        valueNames: signalNames,
+        valueDataTypes: signalNames.map(() => ENumericDataType.Float64),
+        dataIsSortedInX: true,
+        dataEvenlySpacedInX: true,
+        containsNaN: false
+    });
+    // Each line draws one column of the table, chosen with yArrayFilter
+    colours.forEach((colour, index) => {
         sciChartSurface.renderableSeries.add(
-            new FastLineRenderableSeries(wasmContext, { dataSeries: series, stroke: colour, strokeThickness: 1 })
+            new FastLineRenderableSeries(wasmContext, {
+                dataSeries: table,
+                yArrayFilter: index,
+                seriesName: signalNames[index],
+                stroke: colour,
+                strokeThickness: 1
+            })
         );
-        return series;
     });
 
     const pointsPerClick = 1000000;
     const maxPoints = 10000000; // this demo stops at 10 million points
-    let nextPoints = createSignalGenerator(dataSeries.length);
+    let nextPoints = createSignalGenerator(signalNames.length);
     let totalPoints = 0;
 
     const controls = addControls(sciChartSurface.domChartRoot, {
         onAdd: () => addPoints(),
         onReset: () => {
-            dataSeries.forEach((series) => series.clear());
-            nextPoints = createSignalGenerator(dataSeries.length);
+            table.clear();
+            nextPoints = createSignalGenerator(signalNames.length);
             totalPoints = 0;
             addPoints();
         }
     });
 
-    // Append a million points (200,000 per series) in one call per series, then time the next draw
+    // Append a million points (200,000 per signal) to every column in one call, then time the next draw
     async function addPoints() {
         if (totalPoints >= maxPoints) {
             controls.setStatus(`${totalPoints.toLocaleString()} points: this demo stops here. Zoom in to explore.`);
             return;
         }
         controls.setBusy(true);
-        const { xValues, yValuesPerSeries } = nextPoints(pointsPerClick / dataSeries.length);
+        const { xValues, yValuesPerSeries } = nextPoints(pointsPerClick / signalNames.length);
 
         const start = performance.now();
-        dataSeries.forEach((series, index) => series.appendRange(xValues, yValuesPerSeries[index]));
+        table.appendRangeN(xValues, yValuesPerSeries);
         sciChartSurface.zoomExtents();
         await waitForNextDraw(sciChartSurface);
         const milliseconds = Math.round(performance.now() - start);

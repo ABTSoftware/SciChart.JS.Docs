@@ -116,7 +116,8 @@ async function hmiTrendChart(divElementId) {
         EStrokePaletteMode,
         FastLineRenderableSeries,
         FastBandRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         XyyDataSeries,
         XyBaseRenderDataTransform,
         XyyBaseRenderDataTransform,
@@ -147,8 +148,7 @@ async function hmiTrendChart(divElementId) {
         ...pen,
         axisId: `pen${index}`,
         inAlarm: "", // "", "HI" or "LO"
-        axis: null, // filled in below: its y-axis, data series, line and limit lines
-        data: null,
+        axis: null, // filled in below: its y-axis, band data series, line and limit lines
         line: null,
         fillData: null,
         fill: null,
@@ -266,7 +266,21 @@ async function hmiTrendChart(divElementId) {
         };
     }
 
-    pens.forEach((pen) => {
+    // One table holds every pen's readings: the times once, and a column of values for each pen.
+    // The pens are sampled together, so one append per reading adds a row to every column at once.
+    // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+    // Float64 keeps full precision. Choose per column to suit your memory and performance needs.
+    // fifoCapacity keeps the newest readings and discards the oldest
+    const table = new TableDataSeries(wasmContext, {
+        arrayCount: pens.length,
+        valueNames: pens.map((pen) => pen.tag),
+        valueDataTypes: pens.map(() => ENumericDataType.Float64),
+        fifoCapacity: CAPACITY,
+        isSorted: true,
+        containsNaN: false
+    });
+
+    pens.forEach((pen, index) => {
         pen.axis = new NumericAxis(wasmContext, {
             id: pen.axisId,
             axisAlignment: EAxisAlignment.Left,
@@ -279,13 +293,6 @@ async function hmiTrendChart(divElementId) {
         });
         sciChartSurface.yAxes.add(pen.axis);
 
-        // fifoCapacity keeps the newest readings and discards the oldest
-        pen.data = new XyDataSeries(wasmContext, {
-            dataSeriesName: `${pen.tag} ${pen.name}`,
-            fifoCapacity: CAPACITY,
-            isSorted: true,
-            containsNaN: false
-        });
         // The band series needs x, y and y1 values; the transform replaces y1, so y1 is just a placeholder
         pen.fillData = new XyyDataSeries(wasmContext, { fifoCapacity: CAPACITY, isSorted: true, containsNaN: false });
 
@@ -302,7 +309,9 @@ async function hmiTrendChart(divElementId) {
         pen.fill.renderDataTransform = new LimitFillTransform(pen.fill, wasmContext, pen);
 
         pen.line = new FastLineRenderableSeries(wasmContext, {
-            dataSeries: pen.data,
+            dataSeries: table,
+            yArrayFilter: index, // the pen's column of the table
+            seriesName: `${pen.tag} ${pen.name}`,
             yAxisId: pen.axisId,
             stroke: pen.color,
             strokeThickness: 2,
@@ -371,13 +380,27 @@ async function hmiTrendChart(divElementId) {
     function addReading() {
         now += 1;
         const values = nextReading();
+        table.appendN(now, values); // one row: a value for every pen
         pens.forEach((pen, i) => {
-            pen.data.append(now, values[i]);
             pen.fillData.append(now, values[i], values[i]);
             checkAlarms(pen, now, values[i]);
         });
     }
-    for (let i = 0; i < HISTORY; i++) addReading(); // an hour of history, as a historian would supply
+
+    // An hour of history, as a historian would supply, added in one batch
+    const times = new Float64Array(HISTORY);
+    const columns = pens.map(() => new Float64Array(HISTORY));
+    for (let row = 0; row < HISTORY; row++) {
+        now += 1;
+        times[row] = now;
+        const values = nextReading();
+        pens.forEach((pen, i) => {
+            columns[i][row] = values[i];
+            checkAlarms(pen, now, values[i]);
+        });
+    }
+    table.appendRangeN(times, columns); // every column at once
+    pens.forEach((pen, i) => pen.fillData.appendRange(times, columns[i], columns[i]));
 
     // Live mode: the time window follows the newest reading. Zooming or panning pauses it.
     let isPaused = false;

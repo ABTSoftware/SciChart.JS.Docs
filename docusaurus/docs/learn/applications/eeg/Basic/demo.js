@@ -417,12 +417,13 @@ async function eegChart(divElementId) {
 
     // #region_A_start
     // A live 19-channel EEG with SciChart.js: every channel on one chart, each in its own lane on a vertically
-    // stacked y-axis, all sharing one time axis. New samples are appended to FIFO data series every frame.
+    // stacked y-axis, all sharing one time axis. New samples are appended to one FIFO TableDataSeries every frame.
     const {
         SciChartSurface,
         NumericAxis,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         VerticalLineAnnotation,
         ELabelPlacement,
         NumberRange,
@@ -488,14 +489,15 @@ async function eegChart(divElementId) {
     // Stack the y-axes down the left side: each channel gets an equal-height lane
     sciChartSurface.layoutManager.leftOuterAxesLayoutStrategy = new LeftAlignedOuterVerticallyStackedAxisLayoutStrategy();
 
-    let channels = []; // { plus, minus, label, line, dataSeries }
+    let channels = []; // { plus, minus, label, line, yAxis }
+    let table; // one TableDataSeries: the shared time values, and one column of voltages per channel
     let simulator;
     let history; // the last MAX_SECONDS of every electrode, so a new montage or time base can redraw at once
     let historySize = 0;
     let total = 0; // samples generated so far
     let sweepStart = 0; // sample at the left edge of the first sweep
     let scratchX = new Float64Array(0);
-    let scratchY = new Float64Array(0);
+    let scratchY = []; // one Float32Array per channel
     let scratchAvg = new Float64Array(0);
 
     // One y-axis and one line per channel. EEG is drawn with negative voltage upwards, by convention.
@@ -519,7 +521,14 @@ async function eegChart(divElementId) {
                 drawMajorBands: false
             });
             sciChartSurface.yAxes.add(yAxis);
-            const line = new FastLineRenderableSeries(wasmContext, { yAxisId: yAxis.id, stroke: color, strokeThickness: 1 });
+            // Each line draws one column of the table, chosen with yArrayFilter. seriesName names it in the tooltip.
+            const line = new FastLineRenderableSeries(wasmContext, {
+                yAxisId: yAxis.id,
+                yArrayFilter: index,
+                seriesName: `${plus}-${minus}`,
+                stroke: color,
+                strokeThickness: 1
+            });
             sciChartSurface.renderableSeries.add(line);
             return { plus: ELECTRODE_NAMES.indexOf(plus), minus: minus === "Avg" ? -1 : ELECTRODE_NAMES.indexOf(minus), label: `${plus}-${minus}`, line, yAxis };
         });
@@ -533,28 +542,34 @@ async function eegChart(divElementId) {
         channels.forEach((channel) => (channel.yAxis.visibleRange = new NumberRange(-half, half)));
     }
 
-    // New FIFO data series for every channel. fifoCapacity keeps one page of samples and discards older ones;
-    // fifoSweeping wraps round and overwrites from the left, like a patient monitor.
+    // A new FIFO table for all the channels: one time column shared by every channel, and one column of voltages
+    // per channel. fifoCapacity keeps one page of samples and discards older ones; fifoSweeping wraps round and
+    // overwrites from the left, like a patient monitor.
+    // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+    // Float64 keeps full precision. Choose per column to suit your memory and performance needs. The voltage columns
+    // here are Float32: EEG signals of a few hundred microvolts need far fewer than Float32's ~7 significant digits.
+    // The time values stay Float64.
     function startSeries() {
         const capacity = settings.seconds * settings.sampleRate;
         sweepStart = total - capacity;
-        channels.forEach((channel) => {
-            const old = channel.line.dataSeries;
-            channel.line.dataSeries = new XyDataSeries(wasmContext, {
-                dataSeriesName: channel.label,
-                fifoCapacity: capacity,
-                fifoSweeping: settings.sweeping,
-                fifoSweepingGap: settings.sweeping ? Math.round(capacity / 50) : undefined,
-                isSorted: !settings.sweeping,
-                containsNaN: false
-            });
-            old?.delete();
+        const old = table;
+        table = new TableDataSeries(wasmContext, {
+            arrayCount: channels.length,
+            valueNames: channels.map((channel) => channel.label),
+            valueDataTypes: channels.map(() => ENumericDataType.Float32),
+            fifoCapacity: capacity,
+            fifoSweeping: settings.sweeping,
+            fifoSweepingGap: settings.sweeping ? Math.round(capacity / 50) : undefined,
+            isSorted: !settings.sweeping,
+            containsNaN: false
         });
+        channels.forEach((channel) => (channel.line.dataSeries = table));
+        old?.delete();
         pushToChart(total - capacity, total); // redraw the last page at once
         showWindow();
     }
 
-    // Append samples [from, to) of every channel, as typed arrays, in one call per channel
+    // Append samples [from, to) of every channel, as typed arrays, in one call for all the channels
     function pushToChart(from, to) {
         const count = to - from;
         const capacity = settings.seconds * settings.sampleRate;
@@ -567,16 +582,17 @@ async function eegChart(divElementId) {
             for (let e = 0; e < history.length; e++) sum += history[e][n % historySize];
             avg[i] = sum / history.length;
         }
-        const y = scratchY.subarray(0, count);
-        for (const channel of channels) {
+        const ys = channels.map((channel, c) => {
+            const y = scratchY[c].subarray(0, count);
             const plus = history[channel.plus];
             const minus = channel.minus >= 0 ? history[channel.minus] : null;
             for (let i = 0; i < count; i++) {
                 const j = (from + i) % historySize;
                 y[i] = plus[j] - (minus ? minus[j] : avg[i]);
             }
-            channel.line.dataSeries.appendRange(x, y);
-        }
+            return y;
+        });
+        table.appendRangeN(x, ys);
     }
 
     // Scroll: the window follows the newest sample. Sweep: it stays still and the trace wraps round.
@@ -603,7 +619,7 @@ async function eegChart(divElementId) {
         historySize = MAX_SECONDS * sampleRate;
         history = ELECTRODE_NAMES.map(() => new Float64Array(historySize));
         scratchX = new Float64Array(historySize);
-        scratchY = new Float64Array(historySize);
+        scratchY = ELECTRODE_NAMES.map(() => new Float32Array(historySize)); // Float32, to match the table's columns
         scratchAvg = new Float64Array(historySize);
         total = 0;
         addSamples(historySize); // start with a full history, so every time base opens on a full page

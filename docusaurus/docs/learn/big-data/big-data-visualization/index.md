@@ -239,7 +239,8 @@ Here is the code for this chart:
     import {
         SciChartSurface,
         NumericAxis,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         FastLineRenderableSeries,
         SciChartJsNavyTheme,
         MouseWheelZoomModifier,
@@ -255,26 +256,38 @@ Here is the code for this chart:
         sciChartSurface.xAxes.add(new NumericAxis(wasmContext));
         sciChartSurface.yAxes.add(new NumericAxis(wasmContext));
 
-        // The flags tell the chart what the data looks like, so it can skip checking
-        const dataSeries = new XyDataSeries(wasmContext, { dataIsSortedInX: true, containsNaN: false });
-        const { xValues, yValues } = getYourLargeDataset(); // e.g. two Float64Arrays with millions of values
-        dataSeries.appendRange(xValues, yValues); // one call for the whole array, not one per point
+        // One table holds every signal: the shared X values once, and one Y column per signal.
+        // The flags tell the chart what the data looks like, so it can skip checking.
+        // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+        // Float64 keeps full precision. Choose per column to suit your memory and performance needs.
+        const colours = ["#50C7E0", "#F48420", "#AE418D"];
+        const dataSeries = new TableDataSeries(wasmContext, {
+            arrayCount: colours.length,
+            valueDataTypes: colours.map(() => ENumericDataType.Float64),
+            dataIsSortedInX: true,
+            containsNaN: false
+        });
+        const { xValues, yValuesPerSeries } = getYourLargeDataset(); // e.g. Float64Arrays with millions of values
+        dataSeries.appendRangeN(xValues, yValuesPerSeries); // one call for every column, not one per point
 
-        sciChartSurface.renderableSeries.add(
-            new FastLineRenderableSeries(wasmContext, { dataSeries, stroke: "#50C7E0", strokeThickness: 1 })
+        // Each line draws one column of the table, chosen with yArrayFilter
+        colours.forEach((stroke, index) =>
+            sciChartSurface.renderableSeries.add(
+                new FastLineRenderableSeries(wasmContext, { dataSeries, yArrayFilter: index, stroke, strokeThickness: 1 })
+            )
         );
         sciChartSurface.chartModifiers.add(new MouseWheelZoomModifier(), new ZoomPanModifier(), new ZoomExtentsModifier());
         return { sciChartSurface, dataSeries };
     };
 
     export const BigDataChart = () => {
-        const chart = useRef<{ sciChartSurface: SciChartSurface; dataSeries: XyDataSeries }>();
+        const chart = useRef<{ sciChartSurface: SciChartSurface; dataSeries: TableDataSeries }>(undefined);
 
         // Append more points in one batch, then fit the chart to the new data
         const addMore = () => {
             if (!chart.current) return;
-            const { xValues, yValues } = getYourNextPoints();
-            chart.current.dataSeries.appendRange(xValues, yValues);
+            const { xValues, yValuesPerSeries } = getYourNextPoints();
+            chart.current.dataSeries.appendRangeN(xValues, yValuesPerSeries);
             chart.current.sciChartSurface.zoomExtents();
         };
 
@@ -297,7 +310,8 @@ Here is the code for this chart:
     import {
         SciChartSurface,
         NumericAxis,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         FastLineRenderableSeries,
         SciChartJsNavyTheme,
         MouseWheelZoomModifier,
@@ -316,7 +330,7 @@ Here is the code for this chart:
     })
     export class BigDataChartComponent {
         private sciChartSurface?: SciChartSurface;
-        private dataSeries?: XyDataSeries;
+        private dataSeries?: TableDataSeries;
 
         // initChart builds the chart; scichart-angular creates it, sizes it and cleans it up
         initChart = async (rootElement: string | HTMLDivElement) => {
@@ -326,13 +340,25 @@ Here is the code for this chart:
             sciChartSurface.xAxes.add(new NumericAxis(wasmContext));
             sciChartSurface.yAxes.add(new NumericAxis(wasmContext));
 
-            // The flags tell the chart what the data looks like, so it can skip checking
-            const dataSeries = new XyDataSeries(wasmContext, { dataIsSortedInX: true, containsNaN: false });
-            const { xValues, yValues } = getYourLargeDataset(); // e.g. two Float64Arrays with millions of values
-            dataSeries.appendRange(xValues, yValues); // one call for the whole array, not one per point
+            // One table holds every signal: the shared X values once, and one Y column per signal.
+            // The flags tell the chart what the data looks like, so it can skip checking.
+            // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+            // Float64 keeps full precision. Choose per column to suit your memory and performance needs.
+            const colours = ["#50C7E0", "#F48420", "#AE418D"];
+            const dataSeries = new TableDataSeries(wasmContext, {
+                arrayCount: colours.length,
+                valueDataTypes: colours.map(() => ENumericDataType.Float64),
+                dataIsSortedInX: true,
+                containsNaN: false
+            });
+            const { xValues, yValuesPerSeries } = getYourLargeDataset(); // e.g. Float64Arrays with millions of values
+            dataSeries.appendRangeN(xValues, yValuesPerSeries); // one call for every column, not one per point
 
-            sciChartSurface.renderableSeries.add(
-                new FastLineRenderableSeries(wasmContext, { dataSeries, stroke: "#50C7E0", strokeThickness: 1 })
+            // Each line draws one column of the table, chosen with yArrayFilter
+            colours.forEach((stroke, index) =>
+                sciChartSurface.renderableSeries.add(
+                    new FastLineRenderableSeries(wasmContext, { dataSeries, yArrayFilter: index, stroke, strokeThickness: 1 })
+                )
             );
             sciChartSurface.chartModifiers.add(new MouseWheelZoomModifier(), new ZoomPanModifier(), new ZoomExtentsModifier());
             this.sciChartSurface = sciChartSurface;
@@ -343,8 +369,8 @@ Here is the code for this chart:
         // Append more points in one batch, then fit the chart to the new data
         addMore() {
             if (!this.sciChartSurface || !this.dataSeries) return;
-            const { xValues, yValues } = getYourNextPoints();
-            this.dataSeries.appendRange(xValues, yValues);
+            const { xValues, yValuesPerSeries } = getYourNextPoints();
+            this.dataSeries.appendRangeN(xValues, yValuesPerSeries);
             this.sciChartSurface.zoomExtents();
         }
     }
@@ -353,7 +379,8 @@ Here is the code for this chart:
 
 Key points:
 
-- Batch your data: `appendRange` adds a whole array in one call. Pass typed arrays (`Float64Array`) and tell the data series what it can assume with `dataIsSortedInX`, `dataEvenlySpacedInX` and `containsNaN`, so it skips checking millions of values.
+- Batch your data: `appendRangeN` adds whole arrays to every column in one call. Pass typed arrays (`Float64Array`) and tell the data series what it can assume with `dataIsSortedInX`, `dataEvenlySpacedInX` and `containsNaN`, so it skips checking millions of values.
+- When signals share their X values, keep them in one `TableDataSeries`: the X values are stored once, with one Y column per signal, and each line picks its column with `yArrayFilter`. Columns can be Float64 for full precision or Float32 to halve the memory.
 - Resampling is on by default. SciChart.js reduces each series to what the pixels can show, keeping peaks and troughs, and recalculates as you zoom, so zooming in reveals the full detail. See [DataSeries resampling](/2d-charts/chart-types/data-series-api/resampling/) for `resamplingMode` and `resamplingPrecision`.
 - From v6, SciChart.js draws with WebGPU where the browser supports it and falls back to WebGL 2 elsewhere, with no code change. See [WebGPU and WebGL renderers](/2d-charts/surface/webgpu-and-webgl-renderers/).
 - For many charts on a page, `SciChartSurface.create()` shares one GPU context across all charts, so a dashboard isn't capped by the browser's context limit; `SciChartSurface.createSingle()` gives each chart its own, which can draw faster for a few large charts. For hundreds of millions of points, the optional [64-bit WebAssembly build](/2d-charts/surface/larger-datasets-with-wasm64/) raises the memory ceiling.

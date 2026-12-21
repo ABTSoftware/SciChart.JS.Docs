@@ -258,7 +258,8 @@ Here is the code for this dashboard. The flight simulation and the HTML controls
         EXyDirection,
         EStrokePaletteMode,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         DefaultPaletteProvider,
         HorizontalLineAnnotation,
         parseColorToUIntArgb,
@@ -295,13 +296,24 @@ Here is the code for this dashboard. The flight simulation and the HTML controls
                 visibleRange: new NumberRange(channel.min, channel.max)
             })
         );
+        // One table per pane: the sample times once, and a column per channel sampled at those times.
+        // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+        // Float64 keeps full precision. Choose per column to suit your memory and performance needs.
         // fifoCapacity keeps only the newest WINDOW_SECONDS of samples
-        const dataSeries = new XyDataSeries(wasmContext, {
+        const dataSeries = new TableDataSeries(wasmContext, {
+            arrayCount: 1,
+            valueNames: [channel.name],
+            valueDataTypes: [ENumericDataType.Float64],
             fifoCapacity: WINDOW_SECONDS * channel.rate,
             isSorted: true,
             containsNaN: false
         });
-        const line = new FastLineRenderableSeries(wasmContext, { dataSeries, stroke: "#50C7E0", strokeThickness: 2 });
+        const line = new FastLineRenderableSeries(wasmContext, {
+            dataSeries,
+            yArrayFilter: channel.name, // the table column this line draws
+            stroke: "#50C7E0",
+            strokeThickness: 2
+        });
         if (channel.limit !== undefined) {
             // Red wherever the value is over the limit, and a dashed limit line
             const palette = new DefaultPaletteProvider();
@@ -321,9 +333,10 @@ Here is the code for this dashboard. The flight simulation and the HTML controls
         );
         group.addSurfaceToGroup(sciChartSurface);
 
-        // Append each batch of samples as it arrives (times in seconds, values in the channel's unit)
+        // Append each batch of samples as it arrives (times in seconds, values in the channel's unit).
+        // appendRangeN takes the times once and an array of values for each column.
         const unsubscribe = subscribeToYourTelemetry(channel.name, (times: number[], values: number[]) =>
-            dataSeries.appendRange(times, values)
+            dataSeries.appendRangeN(times, [values])
         );
         sciChartSurface.addDeletable({ delete: unsubscribe });
         return { sciChartSurface };
@@ -352,7 +365,8 @@ Here is the code for this dashboard. The flight simulation and the HTML controls
         EXyDirection,
         EStrokePaletteMode,
         FastLineRenderableSeries,
-        XyDataSeries,
+        TableDataSeries,
+        ENumericDataType,
         DefaultPaletteProvider,
         HorizontalLineAnnotation,
         parseColorToUIntArgb,
@@ -389,13 +403,24 @@ Here is the code for this dashboard. The flight simulation and the HTML controls
                 visibleRange: new NumberRange(channel.min, channel.max)
             })
         );
+        // One table per pane: the sample times once, and a column per channel sampled at those times.
+        // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+        // Float64 keeps full precision. Choose per column to suit your memory and performance needs.
         // fifoCapacity keeps only the newest WINDOW_SECONDS of samples
-        const dataSeries = new XyDataSeries(wasmContext, {
+        const dataSeries = new TableDataSeries(wasmContext, {
+            arrayCount: 1,
+            valueNames: [channel.name],
+            valueDataTypes: [ENumericDataType.Float64],
             fifoCapacity: WINDOW_SECONDS * channel.rate,
             isSorted: true,
             containsNaN: false
         });
-        const line = new FastLineRenderableSeries(wasmContext, { dataSeries, stroke: "#50C7E0", strokeThickness: 2 });
+        const line = new FastLineRenderableSeries(wasmContext, {
+            dataSeries,
+            yArrayFilter: channel.name, // the table column this line draws
+            stroke: "#50C7E0",
+            strokeThickness: 2
+        });
         if (channel.limit !== undefined) {
             // Red wherever the value is over the limit, and a dashed limit line
             const palette = new DefaultPaletteProvider();
@@ -415,9 +440,10 @@ Here is the code for this dashboard. The flight simulation and the HTML controls
         );
         group.addSurfaceToGroup(sciChartSurface);
 
-        // Append each batch of samples as it arrives (times in seconds, values in the channel's unit)
+        // Append each batch of samples as it arrives (times in seconds, values in the channel's unit).
+        // appendRangeN takes the times once and an array of values for each column.
         const unsubscribe = subscribeToYourTelemetry(channel.name, (times: number[], values: number[]) =>
-            dataSeries.appendRange(times, values)
+            dataSeries.appendRangeN(times, [values])
         );
         sciChartSurface.addDeletable({ delete: unsubscribe });
         return { sciChartSurface };
@@ -444,7 +470,7 @@ Here is the code for this dashboard. The flight simulation and the HTML controls
 Key points:
 
 - Each pane is its own `SciChartSurface`. `SciChartVerticalGroup` gives every pane the same y-axis width, so their time axes line up exactly, and a `CursorModifier` with a shared `modifierGroup` draws the crosshair on every pane at once.
-- Every channel has its own `XyDataSeries` with its own time values, so channels at 5, 20, 100 and 1,000 samples per second sit on one time axis without resampling. New samples are added with `appendRange`.
+- Each pane's data is one `TableDataSeries`: the sample times once, and a column of values for each channel sampled at those times. Altitude and speed are both sampled 20 times per second, so they share one table, and each line picks its column with `yArrayFilter`. Each pane has its own time values, so channels at 5, 20, 100 and 1,000 samples per second sit on one time axis without resampling. New samples are added with `appendRangeN`, which appends the times and every column in one call.
 - The alarm colour comes from a palette provider: `overrideStrokeArgb` returns red for any point above the limit. A `BoxAnnotation` shades the alarm band, and an editable `HorizontalLineAnnotation` lets you drag the limit.
 - Event markers are `VerticalLineAnnotation`s, shown as playback passes each event. For a live feed, use `fifoCapacity` on each data series to keep a fixed window of the newest samples.
 

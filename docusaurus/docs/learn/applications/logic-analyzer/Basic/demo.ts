@@ -232,6 +232,9 @@ async function logicAnalyzer(divElementId) {
     sciChartSurface.xAxes.add(xAxis);
 
     // One table holds the whole capture: the sample times once, and a column of 0s and 1s for each channel
+    // SciChart.js TableDataSeries supports Float32 or Float64 columns. Float32 halves the memory and resamples faster;
+    // Float64 keeps full precision. Choose per column to suit your memory and performance needs. These columns are Float64
+    // (the default); set valueDataTypes to choose
     const createTable = () =>
         new TableDataSeries(wasmContext, {
             arrayCount: CHANNELS.length,

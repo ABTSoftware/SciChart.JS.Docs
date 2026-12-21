@@ -280,7 +280,7 @@ Here is the code for this chart:
     };
 
     export const XyzGraph = () => {
-        const chart = useRef<SciChart3DSurface>();
+        const chart = useRef<SciChart3DSurface>(undefined);
 
         // Perspective looks natural; orthographic keeps distances true for reading values
         const setProjection = (orthographic: boolean) => {
