@@ -281,7 +281,7 @@ Here is the code for this chart:
     };
 
     export const BigDataChart = () => {
-        const chart = useRef<{ sciChartSurface: SciChartSurface; dataSeries: TableDataSeries }>();
+        const chart = useRef<{ sciChartSurface: SciChartSurface; dataSeries: TableDataSeries }>(undefined);
 
         // Append more points in one batch, then fit the chart to the new data
         const addMore = () => {

@@ -236,7 +236,7 @@ Here is the code for this chart:
     };
 
     export const LogScaleGraph = () => {
-        const chart = useRef<{ sciChartSurface: SciChartSurface; wasmContext: TSciChart }>();
+        const chart = useRef<{ sciChartSurface: SciChartSurface; wasmContext: TSciChart }>(undefined);
 
         // Swap the y-axis for a linear or a log one; the series keeps its data
         const setYScale = (isLog: boolean) => {
