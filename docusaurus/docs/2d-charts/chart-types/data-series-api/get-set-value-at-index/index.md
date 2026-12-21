@@ -11,6 +11,10 @@ You can access `xValues`, `yValues` on a `DataSeries` by getting the internal We
 
 These functions return the x & y values as `SCRTDoubleVector`: a webassembly buffer type which stores underlying data as `Float64` array in the wasm heap.
 
+:::info Y values can be Float32 from v6.1
+From SciChart.js v6.1, a [TableDataSeries](/2d-charts/chart-types/data-series-api/table-data-series/) can [store Y columns as Float32](/2d-charts/chart-types/data-series-api/data-series-api-overview/#storing-y-values-as-float32-in-a-tabledataseries). `getNativeYValues()` is therefore typed `TNumericVector`: an `SCRTDoubleVector` for a Float64 column, or an `SCRTFloatVector` for a Float32 one. X values are always `SCRTDoubleVector`. If your Y values may be Float32, see [Reading Y values that may be Float32](#reading-y-values-that-may-be-float32).
+:::
+
 ### Accessing DataSeries data via getNativeXValues() / getNativeYValues().get(i)
 
 Accessing dataSeries xValues, yValues can be done via the `dataSeries.getNativeXValues()`, `dataSeries.getNativeYValues()` functions.
@@ -33,6 +37,8 @@ If you need to do bulk operations, it's better to read the entire vector out to 
 [dataSeries.getNativeXValues():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xydataseries.html#getnativexvalues) and [dataSeries.getNativeYValues():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xydataseries.html#getnativeyvalues) allow you to access the dataSeries xValues, yValues.
 
 These both return type `SCRTDoubleVector`. This is a type declared in webassembly which maps to a `Float64` array on the wasm heap.
+
+For a Float32 Y column (v6.1), `getNativeYValues()` returns an `SCRTFloatVector` instead. It declares the same methods, so `get(i)`, `set(i, value)` and `size()` work the same, but `dataPtr()` points to 4-byte values, not 8-byte ones.
 
 The example above shows how you can access data point by point using the `SCRTDoubleVector.get(i)` function:
 
@@ -112,6 +118,28 @@ It's best to use this operation to **read/write** values from a dataSeries where
 For write operations, it's recommended to use the `append` `update` `insert` `remove` `clear` and `delete` functions directly on [XyDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/xydataseries.html) and related dataSeries types
 unless you absolutely know what you're doing!
 :::
+
+## Reading Y values that may be Float32
+
+From SciChart.js v6.1, a Y column of a `TableDataSeries` can be stored as Float32. `vectorToArrayViewF64()`, `vectorToWritableArrayViewF64()` and `copyToVectorF64()` **throw** if they are given a Float32 vector. TypeScript can't catch this, because the two vector types declare the same members.
+
+If your code may receive Float32 Y values, use `vectorToArrayViewNumeric()` instead. It returns a `Float32Array` view for a Float32 column and a `Float64Array` view for a Float64 one, with the same rules as `vectorToArrayViewF64()`: it is a view onto wasm memory, not a copy. To branch on the type yourself, call `isFloat32Vector(wasmContext, vector)`.
+
+<CodeSnippetBlock labels={["TS"]}>
+```ts showLineNumbers file=./VectorToArraySandbox/demo.ts start=Example8-Start end=Example8-End
+```
+</CodeSnippetBlock>
+
+:::warning
+If your code reads a native Y vector's memory directly, for example with `dataPtr()` and `HEAPF64`, check `isFloat32Vector()` first: a Float32 vector's memory must be read with `HEAPF32`. Series without a Float32 column behave exactly as before v6.1.
+:::
+
+| Function | Returns | Use for |
+|---|---|---|
+| `vectorToArrayViewF64(vector, wasmContext)` | `Float64Array` view | X values, and Y values you know are Float64. Throws for a Float32 vector |
+| `vectorToArrayViewNumeric(vector, wasmContext)` | `Float32Array` or `Float64Array` view | Y values that may be Float32 (v6.1) |
+| `isFloat32Vector(wasmContext, vector)` | `boolean` | Checking a Y vector's type before reading its memory (v6.1) |
+| `vectorToArray(vector, wasmContext)` | `number[]` copy | A safe copy that works for both types |
 
 ## Copying DataSeries xValues, yValues to JavaScript number[] array
 

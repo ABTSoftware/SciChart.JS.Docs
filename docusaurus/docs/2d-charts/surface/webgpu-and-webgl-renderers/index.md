@@ -6,7 +6,7 @@ sidebar_position: 5
 
 SciChart.js draws with its own WebAssembly rendering engine, which talks to the GPU through one of two browser graphics APIs: **WebGL 2** or **WebGPU**.
 
-**From v6, WebGPU is the default**, with automatic fallback to WebGL 2 when WebGPU is unavailable. Existing applications need no code change — but you can pin either renderer explicitly, in code or from the browser, and this page shows how.
+From v6, SciChart.js can render with **WebGPU**. By default it uses WebGPU on **Apple Silicon Macs** and WebGL 2 everywhere else. You can choose the renderer with [SciChartDefaults.rendererMode](#switching-renderer-in-code), for example to use WebGPU on every browser that supports it, or from the browser without changing code. Wherever WebGPU can't start, SciChart falls back to WebGL 2 automatically. Existing applications need no code change.
 
 ## What are WebGL and WebGPU?
 
@@ -20,29 +20,40 @@ SciChart.js draws with its own WebAssembly rendering engine, which talks to the 
 |---|---|---|
 | Maturity | Very stable, universally supported, years of driver hardening | Newer; browser and driver support still maturing |
 | Availability | Effectively everywhere | Modern desktop browsers, plus increasing mobile support |
-| SciChart support | Fully supported, and the automatic fallback | The default from v6 |
+| SciChart support | Fully supported; the default except on Apple Silicon Macs, and the automatic fallback | From v6. The default on Apple Silicon Macs; elsewhere set `ERendererMode.WebGPU` |
 
 **WebGL 2 is the more conservative choice.** It has the longest track record, the widest reach, and the most predictable behaviour across old GPUs, virtual machines, remote desktops and headless CI environments. If you need one renderer that behaves identically everywhere, this is it.
 
 **WebGPU is the newer option, and brings real benefits:**
 
 * **Lower CPU overhead per draw call.** Pipeline state is validated once when the pipeline is created rather than on every draw, which matters for charts that issue many draws per frame.
-* **One GPU device can present to many canvases.** This is the big one for SciChart, and it removes a per-frame copy step when you have several charts on a page — see [Where WebGPU wins](#where-webgpu-wins-many-charts-on-one-page) below.
+* **One GPU device can present to many canvases.** This is the big one for SciChart: each chart renders directly to its own canvas, which helps most when you have several charts on a page — see [Where WebGPU wins](#where-webgpu-wins-many-charts-on-one-page) below.
 * **Compute shaders**, opening up GPU work that WebGL 2 cannot express.
 * **Modern texture formats.** Where the adapter offers them, SciChart opts into `float32-filterable` (filterable 32-bit float textures) and `texture-compression-bc` (BC compressed textures).
 * **A design built for the GPUs and drivers of today**, so it is where browser vendors' graphics work is now focused.
 
-The practical answer for most applications is **leave the default alone**. WebGPU is used where it works, WebGL 2 is used where it does not, and the switch happens without your involvement.
+For most applications **the default is a good choice**: WebGPU on Apple Silicon Macs, where it is well proven, and WebGL 2 elsewhere. If your app shows **many charts on one page**, consider `ERendererMode.WebGPU`, which uses WebGPU on every browser that supports it and falls back to WebGL 2 where it can't start. See [Where WebGPU wins](#where-webgpu-wins-many-charts-on-one-page).
 
 ## How SciChart.js chooses a renderer
 
-At engine startup SciChart probes for WebGPU:
+[SciChartDefaults.rendererMode:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartdefaults.html#renderermode) sets which renderer SciChart tries. It takes an [ERendererMode:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/enums/erenderermode.html) value:
+
+| `ERendererMode` | Renderer |
+|---|---|
+| `Auto` (default) | WebGPU on Apple GPUs (Apple Silicon Macs), WebGL 2 everywhere else |
+| `WebGPU` | WebGPU wherever the browser can create a WebGPU device, otherwise WebGL 2 |
+| `WebGl` | Always WebGL 2 |
+
+When WebGPU is to be tried, SciChart probes for it as the first chart is created:
 
 1. Is `navigator.gpu` present?
 2. Can a high-performance adapter be acquired via `navigator.gpu.requestAdapter()`?
-3. Can a device be acquired from that adapter via `adapter.requestDevice()`?
+3. In `Auto` mode only: is the adapter an Apple GPU?
+4. Can a device be acquired from that adapter via `adapter.requestDevice()`?
 
-If any step fails — no `navigator.gpu`, no adapter, or a device that cannot be brought up (a driver fault, for instance) — SciChart logs a `console.warn` naming the step that failed and **falls back to WebGL 2**. Each warning is prefixed `SciChart.js:`, so a quick look at the console tells you which renderer you ended up on and why.
+If any step fails — no `navigator.gpu`, no adapter, an adapter that isn't an Apple GPU in `Auto` mode, or a device that cannot be brought up (a driver fault, for instance) — SciChart logs a `console.warn` naming the step that failed and **falls back to WebGL 2**. Each warning is prefixed `SciChart.js:`, so a quick look at the console tells you which renderer you ended up on and why. In `Auto` mode, SciChart doesn't try WebGPU at all on a computer that isn't a Mac.
+
+The [`IS_WEB_GPU` local storage key](#switching-renderer-in-the-browser), when set, overrides `rendererMode`.
 
 The choice applies to **both 2D and 3D charts**, and to both [SciChartSurface.create():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartsurface.html#create) and [SciChartSurface.createSingle():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartsurface.html#createsingle).
 
@@ -52,19 +63,27 @@ The renderer is resolved **once** during engine initialisation and used for the 
 
 ## Switching renderer in code
 
-Call [WebGpuHelper.setWebGpuSupported():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/index.html#webgpuhelper.setwebgpusupported) with `false` to force WebGL 2. It must run **before the first surface is created**, because that is when the engine initialises:
+Set [SciChartDefaults.rendererMode:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartdefaults.html#renderermode) **before the first surface is created**, because the renderer is chosen once per page:
 
 ```ts
-import { SciChartSurface, WebGpuHelper } from "scichart";
+import { SciChartSurface, SciChartDefaults, ERendererMode } from "scichart";
 
-// Force WebGL 2 - must be called BEFORE creating any SciChartSurface
-WebGpuHelper.setWebGpuSupported(false);
+// Use WebGPU wherever the browser supports it (WebGL 2 where it can't start).
+// Must be set BEFORE creating any SciChartSurface
+SciChartDefaults.rendererMode = ERendererMode.WebGPU;
+
+// Or always use WebGL 2
+// SciChartDefaults.rendererMode = ERendererMode.WebGl;
 
 const { sciChartSurface, wasmContext } = await SciChartSurface.create("scichart-div-id");
 ```
 
 :::warning
-Calling this after a chart exists has no effect on that chart. Put it at the top of your app's startup code, before any `await SciChartSurface.create(...)`.
+Setting `rendererMode` after a chart exists has no effect for the rest of the page's life. Put it at the top of your app's startup code, before any `await SciChartSurface.create(...)`.
+:::
+
+:::note
+Before `SciChartDefaults.rendererMode`, the way to force WebGL 2 in code was `WebGpuHelper.setWebGpuSupported(false)`. It is now deprecated: use `SciChartDefaults.rendererMode = ERendererMode.WebGl` instead.
 :::
 
 ### Checking which renderer is active
@@ -81,12 +100,8 @@ const device = WebGpuHelper.getCachedWebGPUDevice();
 
 The two answer different questions, and it is worth being precise about which you want:
 
-* **[getWebGpuSupported():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/index.html#webgpuhelper.getwebgpusupported) is the one to use** to find out what SciChart is actually rendering with. It reports the *intent* before the probe has run and the *outcome* after — the probe flips it to `false` on failure.
-* **[getCachedWebGPUDevice():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/index.html#webgpuhelper.getcachedwebgpudevice) reports only whether a `GPUDevice` was acquired**, which is not the same thing as WebGPU being in use.
-
-:::note
-If you force WebGL 2 with `setWebGpuSupported(false)` while local storage still permits WebGPU, SciChart renders with WebGL 2 as asked, but the startup probe has already run and cached a `GPUDevice`. So `getCachedWebGPUDevice()` can return a device even though WebGL 2 is doing the drawing. Treat `getWebGpuSupported()` as the source of truth; the same caveat applies to `webGpuDeviceAcquired` in the diagnostics below. To avoid the situation entirely, disable WebGPU through local storage instead of in code.
-:::
+* **`getWebGpuSupported()` is the one to use** to find out what SciChart is actually rendering with. Before the first chart is created it reports whether SciChart *will try* WebGPU; after, it reports the *outcome*, because a failed probe sets it to `false`.
+* **`getCachedWebGPUDevice()` reports only whether a `GPUDevice` was acquired**, which is not the same thing as WebGPU being in use. Treat `getWebGpuSupported()` as the source of truth.
 
 For a single readout of everything the engine decided, including the renderer, call the static diagnostics helper [SciChartSurface.debugWasmWebGPU():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartsurface.html#debugwasmwebgpu), which logs through [Logger:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/logger.html):
 
@@ -103,7 +118,13 @@ It returns the values whether or not logging is enabled, so you can assert on th
 
 ## Switching renderer in the browser
 
-You can also switch renderer **without touching code**, by setting `IS_WEB_GPU` to `"0"` in the browser's local storage. Run this in the DevTools console and reload:
+You can also switch renderer **without touching code**, with the `IS_WEB_GPU` key in the browser's local storage. `"1"` forces WebGPU and `"0"` forces WebGL 2, whatever `SciChartDefaults.rendererMode` says. Run this in the DevTools console and reload:
+
+```javascript
+// Force WebGPU (falls back to WebGL 2 if it can't start), then reload the page
+localStorage.setItem("IS_WEB_GPU", "1");
+location.reload();
+```
 
 ```javascript
 // Force WebGL 2, then reload the page
@@ -112,7 +133,7 @@ location.reload();
 ```
 
 ```javascript
-// Back to the default (WebGPU where available), then reload
+// Back to SciChartDefaults.rendererMode, then reload
 localStorage.removeItem("IS_WEB_GPU");
 location.reload();
 ```
@@ -121,22 +142,18 @@ location.reload();
 This is the quickest way to compare the two backends against the exact same page — flip the flag, reload, and measure again. It is also a useful first diagnostic step for a rendering problem: if forcing WebGL 2 makes it disappear, the issue is backend-specific.
 :::
 
-The value is read **once when the SciChart module loads**, which is why a reload is required. Any value other than `"0"` (including the key being absent) means the default: use WebGPU where available.
+The key is read when the first chart is created, and the renderer then stays fixed for the page, which is why a reload is required. Any value other than `"1"` or `"0"` (including the key being absent) defers to `SciChartDefaults.rendererMode`. When the key overrides `rendererMode`, SciChart logs a `console.warn` saying so.
 
 ## Where WebGPU wins: many charts on one page
 
-This is the case where the difference is structural rather than incremental.
+**Under WebGL 2**, browsers allow only a few WebGL contexts per page. [`SciChartSurface.create()`](/2d-charts/surface/new-scichart-surface/) lets you put many charts on a page by sharing GPU resources between them, and each chart adds per-frame overhead. `SciChartSurface.createSingle()` gives a chart its own context, but runs into the browser's context limit, so it does not scale to many charts.
 
-**Under WebGL 2**, a page may only hold a limited number of live WebGL contexts. [`SciChartSurface.create()`](/2d-charts/surface/new-scichart-surface/) works around that limit by sharing **one** WebGL context, on one hidden master canvas, across every chart on the page. Each surface renders into its own region of that master canvas, and the result is then **copied** out to that chart's own destination canvas. That copy happens once per chart, every frame — so a dashboard of 30 charts pays 30 blits per frame on top of the actual drawing.
+**Under WebGPU**, each chart renders **directly to its own canvas**, with no limit on the number of charts and less work per chart per frame.
 
-`SciChartSurface.createSingle()` exists to avoid the copy by giving a chart its own context, but it trades one problem for another: you are then back under the browser's context limit, so it does not scale to many charts.
-
-**Under WebGPU**, a single `GPUDevice` can present to many canvas swapchains at once. Each surface renders **directly into its own canvas** — there is no shared master canvas and **no copy step at all**. The context-limit problem that motivated the shared-canvas design simply does not exist, so `create()` gets the direct-rendering benefit *and* unlimited chart counts.
-
-The more charts on the page, the wider the gap. Dashboards built from many small charts see the largest improvement; a single full-page chart sees comparatively little, because there was only ever one copy to eliminate.
+The more charts on the page, the bigger the gain. Dashboards built from many small charts see the largest improvement; a single full-page chart gains little.
 
 :::note
-If you have custom drawing code that assumed the shared master canvas and its copy step, be aware the layout differs between backends. See [Render Events](/2d-charts/miscellaneous-apis/render-events/) for the per-backend canvas model.
+If you have custom drawing code that depends on how charts reach their canvases, be aware this differs between backends. See [Render Events](/2d-charts/miscellaneous-apis/render-events/) for the per-backend canvas model.
 :::
 
 ## Browser support and fallback
@@ -145,25 +162,22 @@ WebGPU support is still expanding, and it varies by browser, operating system, G
 
 Environments where you should expect the WebGL 2 fallback to kick in include older browsers, some virtual machines and remote-desktop sessions, older or blocklisted GPU drivers, and many headless/CI browser setups.
 
-Because the fallback is automatic and needs no code change, it is safe to ship with the default. The only reason to pin WebGL 2 explicitly is to guarantee one identical code path everywhere — for example, to keep visual-regression baselines stable.
+Because the fallback is automatic, it is safe to ship with the default or with `ERendererMode.WebGPU`. The main reason to pin WebGL 2 with `ERendererMode.WebGl` is to guarantee one identical code path everywhere — for example, to keep visual-regression baselines stable.
 
 ## API Reference
 
 | Symbol | Typedoc |
 |---|---|
-| `WebGpuHelper` | [WebGpuHelper:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/index.html#webgpuhelper) |
-| `WebGpuHelper.getWebGpuSupported()` | [getWebGpuSupported():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/index.html#webgpuhelper.getwebgpusupported) |
-| `WebGpuHelper.setWebGpuSupported()` | [setWebGpuSupported():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/index.html#webgpuhelper.setwebgpusupported) |
-| `WebGpuHelper.getCachedWebGPUDevice()` | [getCachedWebGPUDevice():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/index.html#webgpuhelper.getcachedwebgpudevice) |
-| `WebGpuHelper.initializeWebGPUDevice()` | [initializeWebGPUDevice():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/index.html#webgpuhelper.initializewebgpudevice) |
+| `SciChartDefaults.rendererMode` | [rendererMode:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartdefaults.html#renderermode) |
+| `ERendererMode` | [ERendererMode:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/enums/erenderermode.html) |
+| `WebGpuHelper` | [WebGpuHelper:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/webgpuhelper.html) |
+| `WebGpuHelper.getWebGpuSupported()` | [getWebGpuSupported():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/webgpuhelper.html#getwebgpusupported) |
+| `WebGpuHelper.getCachedWebGPUDevice()` | [getCachedWebGPUDevice():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/webgpuhelper.html#getcachedwebgpudevice) |
+| `WebGpuHelper.initializeWebGPUDevice()` | [initializeWebGPUDevice():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/webgpuhelper.html#initializewebgpudevice) |
 | `SciChartSurface.debugWasmWebGPU()` | [debugWasmWebGPU():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartsurface.html#debugwasmwebgpu) (inherited from [SciChartSurfaceBase:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartsurfacebase.html)) |
 | `SciChartSurface.create()` | [create():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartsurface.html#create) |
 | `SciChartSurface.createSingle()` | [createSingle():blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartsurface.html#createsingle) |
 | `Logger` | [Logger:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/logger.html) |
-
-:::note
-`WebGpuHelper` is exported as an object literal rather than a class, so it and its members are documented on the Typedoc module index page (`index.html#webgpuhelper`), not under `classes/` or `variables/`.
-:::
 
 #### See Also
 
@@ -183,3 +197,4 @@ Because the fallback is automatic and needs no code change, it is safe to ship w
 ##### What's New
 
 * [What's New in SciChart.js SDK v6.0](/whats-new/sdk-6.0/)
+* [Performance Tips: Use WebGPU for Many-Chart Dashboards](/2d-charts/performance-tips/performance-tips-and-tricks/#22-use-webgpu-for-many-chart-dashboards)

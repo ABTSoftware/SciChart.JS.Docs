@@ -158,6 +158,140 @@ _**Above**: Random Noise (0..1) with Resampling Enabled vs. Disabled and XOR Dif
 In most cases the default `resamplingPrecision` value of 0 is sufficient. In some cases where the visual output is not appealing, simply increasing `resamplingPrecision` from 0 to 1 results in 2x the output points and a better result. This will incur an approx 20% performance hit for very large datasets.
 :::
 
+## Faster Resampling for Real-time and Very Large Data {#partial-resampling}
+
+From SciChart.js v6.1, resampling is much faster when data is appended to or updated in a large series, as in real-time and streaming charts: the cost of a frame no longer grows with the number of points, and the chart looks the same. See [What's New in SciChart.js SDK v6.1](/whats-new/sdk-6.1/#algorithmic-improvements-for-resampled-data) for measurements.
+
+This is **on by default** for series whose data series has a `fifoCapacity`, so most real-time charts get it with no code change. It is used where the resampling mode resolves to MinMax (from `EResamplingMode.Auto`, `MinMax` or `MinMaxWithUnevenSpacing`), for an `XyDataSeries`, `TableDataSeries` or `XyyDataSeries` (band series) on a numeric X axis, with no NaN in the data and not FIFO sweeping. Other series are resampled as before.
+
+| **Property** | **Default** | Comment |
+|---|---|---|
+| `BaseRenderableSeries.partialResampling` | not set | `true` uses the faster resampling for this series wherever it can, with or without `fifoCapacity`. `false` never uses it. Not set follows `SciChartDefaults.preferPartialResampling` for FIFO data |
+| `SciChartDefaults.preferPartialResampling` | true | Whether FIFO series that don't set `partialResampling` use the faster resampling |
+| `BaseRenderableSeries.resamplingCache` | undefined | A `ResamplingCache` for very large data that is zoomed and panned. See below |
+
+```ts
+import { FastLineRenderableSeries, XyDataSeries, SciChartDefaults } from "scichart";
+
+// A non-FIFO series that grows by appending: opt in
+const lineSeries = new FastLineRenderableSeries(wasmContext, {
+    dataSeries: new XyDataSeries(wasmContext, { dataIsSortedInX: true, containsNaN: false }),
+    partialResampling: true,
+});
+
+// Or turn the default off for FIFO series
+SciChartDefaults.preferPartialResampling = false;
+```
+
+:::note
+The output is the same as full MinMax resampling, with one exception: for data flagged `dataEvenlySpacedInX` whose step is not exact in binary (0.1, 1/60, ...), a point that falls exactly on the edge between two resampled pixels can be drawn in the neighbouring one. Set `partialResampling: false` on a series if output identical to full MinMax resampling matters more than speed.
+:::
+
+### ResamplingCache: Zooming and Panning Very Large Data {#resampling-cache}
+
+For a very large series that is zoomed and panned rather than appended to, give it a `ResamplingCache`. The cache keeps resampled data for the whole series at the zoom levels from fully zoomed out down to `pointsInViewLimit` points in view, so that after the first draw, zooming and panning don't read the whole series again. An update in place of a Y value re-reads only the part of the series around it. In a 20 million point test, the worst resample while zooming fell from 7.3 ms to 0.5 ms.
+
+The cache is **opt-in**, because it uses memory: by default up to half the size of the series' X and Y data. Giving a series a cache turns on `partialResampling` for it, unless the series sets `partialResampling: false`.
+
+```ts
+import { FastLineRenderableSeries, ResamplingCache } from "scichart";
+
+// One cache can be shared by several series on the same data series
+const resamplingCache = new ResamplingCache(wasmContext, {
+    pointsInViewLimit: 100_000, // the default
+});
+
+sciChartSurface.renderableSeries.add(
+    new FastLineRenderableSeries(wasmContext, { dataSeries, resamplingCache })
+);
+
+// When no series uses it any more
+resamplingCache.delete();
+```
+
+- **Sharing:** series that share a cache share what they have in common, the same X and Y columns of the same data series.
+- **One wasm context:** make the cache on the wasm context of the surfaces whose series use it. It can't be shared between charts made with `SciChartSurface.createSingle()`.
+- **Delete it** when no series uses it any more. A series given a deleted cache resamples without one.
+
+| **IResamplingCacheOptions** | **Default** | Comment |
+|---|---|---|
+| `pointsInViewLimit` | 100,000 | Zoom levels are kept for the whole data only while a view at that level shows at least this many points. Closer in, the visible points are resampled directly |
+| `memoryLimitBytes` | see comment | The most memory the cache may take for one Y column. Default: half the size of the column's X and Y data, or half the memory the wasm heap can still grow by, whichever is less |
+
+<details>
+<summary>The IResamplingCacheOptions interface, with its TSDoc</summary>
+
+```ts
+interface IResamplingCacheOptions {
+    /**
+     * A bucket width is kept for the whole data only if a view at that width shows at least this many points. Below
+     * it the visible points are resampled directly, which is fast enough not to need the memory. Default 100,000
+     */
+    pointsInViewLimit?: number;
+    /**
+     * The most memory the kept levels of one Y column may take, in bytes. Default: half the size of the column's X
+     * and Y data, or half the memory the wasm heap can still grow by, whichever is less
+     */
+    memoryLimitBytes?: number;
+}
+```
+
+</details>
+
+| **ResamplingCache member** | Description |
+|---|---|
+| `constructor(wasmContext, options?)` | Makes a cache on a wasm context, with optional `IResamplingCacheOptions` |
+| `pointsInViewLimit`, `memoryLimitBytes` | The options, which can be changed after construction |
+| `clear()` | Drops everything the cache holds. The series using it build it again when next drawn |
+| `delete()` | Frees the cache's memory |
+| `getIsDeleted()` | True once `delete()` has been called |
+| `columnCount`, `storedLevelCount`, `keptLevelCount`, `storedBytes` | Statistics: the Y columns cached, the zoom levels held and kept, and the memory used in bytes |
+
+<details>
+<summary>The ResamplingCache class, with its TSDoc</summary>
+
+```ts
+/**
+ * A level-of-detail cache for resampled data, which several renderable series can share by each being given it as
+ * {@link IRenderableSeries.resamplingCache}. It is for a very large series that is zoomed and panned: resampled
+ * buckets are kept for the whole series at the zoom levels from fully zoomed out down to
+ * {@link IResamplingCacheOptions.pointsInViewLimit}, so that after the first draw a zoom or pan does not read the
+ * series again, and an update in place of a Y value re-reads only the bucket it falls in.
+ *
+ * @remarks A series uses it where it can use {@link IRenderableSeries.partialResampling}, which giving it a cache
+ * turns on. Series sharing a cache share what they have in common: the same X and Y columns of the same data series.
+ * The cache must be made on the wasm context of the surfaces whose series use it, so it cannot be shared between
+ * charts made with `createSingle`. Call {@link delete} when no series uses it any more.
+ */
+class ResamplingCache extends DeletableEntity implements IDeletable {
+    pointsInViewLimit: number;
+    memoryLimitBytes: number | undefined;
+    constructor(wasmContext: TSciChart, options?: IResamplingCacheOptions);
+    /** True once {@link delete} has been called. A series given a deleted cache resamples without one */
+    getIsDeleted(): boolean;
+    /** The number of Y columns the cache holds buckets for */
+    get columnCount(): number;
+    /** The bucket widths held, over all columns */
+    get storedLevelCount(): number;
+    /** How many of {@link storedLevelCount} are kept for the whole data */
+    get keptLevelCount(): number;
+    /** The memory allocated for buckets, in bytes */
+    get storedBytes(): number;
+    /**
+     * The memory limit for one column's kept levels
+     * @param pointCount the number of points in the column
+     * @param bytesPerPoint the size of one point's X and Y values
+     */
+    getMemoryLimitBytes(pointCount: number, bytesPerPoint: number): number;
+    /** Drops every bucket. The series using the cache build them again when next drawn */
+    clear(): void;
+    /** @inheritDoc */
+    delete(): void;
+}
+```
+
+</details>
+
 Resampling effect on Performance
 --------------------------------
 

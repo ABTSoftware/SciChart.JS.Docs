@@ -18,20 +18,23 @@ SciChart.js now renders through **WebGPU**, the successor to WebGL, with automat
 
 **WebGPU is enabled by default on Apple Silicon Macs (auto mode).** At startup SciChart requests a high-performance WebGPU adapter and device. If any step is unavailable — no `navigator.gpu`, no adapter, or a device that fails to come up — SciChart logs a warning and falls back to WebGL 2 automatically. Existing applications need no code change.
 
-You can override Render Mode with the `IS_WEB_GPU` localStorage key: "1" forces WebGPU on any device (the Apple check is skipped), "0" forces WebGL, anything else (or unset) is auto mode.
+You can override Render Mode with the `IS_WEB_GPU` localStorage key: "1" forces WebGPU on any device (the Apple check is skipped), "0" forces WebGL, anything else (or unset) uses `SciChartDefaults.rendererMode`, which is auto mode by default.
 
 ### Checking and controlling the renderer
 
-`WebGpuHelper` is exported from the package root:
+Choose the renderer with `SciChartDefaults.rendererMode`, before creating any chart, and check it with `WebGpuHelper`:
 
 ```typescript
-import { WebGpuHelper } from "scichart";
+import { SciChartDefaults, ERendererMode, WebGpuHelper } from "scichart";
+
+// Before creating any SciChartSurface:
+// ERendererMode.Auto (default): WebGPU on Apple Silicon Macs, WebGL 2 elsewhere
+// ERendererMode.WebGPU: WebGPU wherever the browser supports it, WebGL 2 where it can't start
+// ERendererMode.WebGl: always WebGL 2
+SciChartDefaults.rendererMode = ERendererMode.WebGPU;
 
 // Which backend will be used?
 const usingWebGpu = WebGpuHelper.getWebGpuSupported();
-
-// Force WebGL 2, before creating any SciChartSurface
-WebGpuHelper.setWebGpuSupported(false);
 ```
 
 WebGPU can also be turned off without touching code, by setting `IS_WEB_GPU` to `"0"` in the browser's local storage. This is useful for comparing the two backends against the same page:
@@ -211,16 +214,6 @@ Dictionary-encoded **string columns are now a `BaseDataSeries` capability**, so 
 
 `XyTextDataSeries` was reimplemented on top of this, which fixes six long-standing FIFO defects where text and points came apart. See the [migration notes](/whats-new/breaking-changes-v5.2-v6.0/#xytextdataseries-text-is-now-stored-in-a-dictionary-encoded-string-column) — they list one case where you must **keep** an existing workaround.
 
-### Float32 columns in TableDataSeries (v6.1)
-
-:::info Coming in SciChart.js v6.1
-Float32 columns are not in v6.0.x. They will be available from SciChart.js v6.1.
-:::
-
-A `TableDataSeries` can now store numeric Y columns as **32-bit floats**: pass a `Float32Array`, or set `dataType: ENumericDataType.Float32` on a column. A Float32 column takes half the memory of a Float64 one and resamples faster. It keeps about 7 significant digits, so use it for data that doesn't need more. X values stay Float64. See [Storing Y values as Float32 in a TableDataSeries](/2d-charts/chart-types/data-series-api/data-series-api-overview/#storing-y-values-as-float32-in-a-tabledataseries).
-
-`getNativeYValues()` and other methods that return a native Y vector are now typed `TNumericVector` (`SCRTDoubleVector | SCRTFloatVector`). Existing code still compiles, and series without a Float32 column behave exactly as before. If your code reads a native vector's memory directly (`dataPtr()` with `HEAPF64`), check `isFloat32Vector()` first or use `vectorToArrayViewNumeric()`. The Float64 helpers `vectorToArrayViewF64`, `vectorToWritableArrayViewF64` and `copyToVectorF64` now throw if they are given a Float32 vector, instead of returning wrong values.
-
 ## SciChart Financial Tools improvements
 
 * Fibonacci annotation improvements. Improved line style, added extendStart, extendEnd props (SCJS-2689)
@@ -235,7 +228,6 @@ Selected fixes from the v6.0 cycle.
 
 * SCJS-2596: Thin charts showed gaps on thin lines
 * SCJS-2602: Resampling for OHLC with NaNs was incorrect
-* SCJS-9299 (fixed in v6.1): With NaN in the data, `EResamplingMode.Min`, `Mid` and `MinOrMax` drew the wrong mode: `Min` drew `MinOrMax`, `Mid` drew `Min`, and `MinOrMax` drew `Mid`. `MinOrMax` with NaN also kept the point nearest zero rather than the farthest. FIFO series were not affected. A non-FIFO line using one of these modes on data with NaN gaps now draws what the mode describes, so it can look different after upgrading.
 * SCJS-2630: `PolarArcZoomModifier` did not work on a vertical chart
 
 **[Glow and Drop Shadow shader effects](/2d-charts/miscellaneous-apis/glow-and-dro-shadow-shader-effects/)**

@@ -1,5 +1,5 @@
 import * as SciChart from "scichart";
-const { SciChartSurface, XyDataSeries, NumericAxis, TextAnnotation, vectorToArray, vectorToArrayViewF64, SciChartDefaults, libraryVersion } = SciChart;
+const { SciChartSurface, XyDataSeries, NumericAxis, TextAnnotation, vectorToArray, vectorToArrayViewF64, vectorToArrayViewNumeric, isFloat32Vector, TableDataSeries, SciChartDefaults, libraryVersion } = SciChart;
 async function initSciChart() {
     console.log(`Scichart version ${libraryVersion}`);
     // Ignore warnings in console for this test harness
@@ -177,6 +177,48 @@ async function initSciChart() {
         // Time to deep copy a dataSeries 1M points: 13.861ms
         // #endregion Example7-End
     };
+
+    const example8 = () => {
+        console.log("example 8: reading Y values that may be Float32 with vectorToArrayViewNumeric");
+
+        // #region Example8-Start
+        // From v6.1 a TableDataSeries Y column can be Float32, so getNativeYValues() returns
+        // an SCRTDoubleVector or an SCRTFloatVector. vectorToArrayViewNumeric() returns a view of the matching type
+        const count = 1_000_000;
+        const xValues = new Float64Array(count);
+        const temperatures = new Float32Array(count); // a Float32 column
+        const pressures = new Float64Array(count); // a Float64 column
+        for (let i = 0; i < count; i++) {
+            xValues[i] = i;
+            temperatures[i] = 20 + 5 * Math.sin(i * 0.001);
+            pressures[i] = 1013 + 10 * Math.cos(i * 0.001);
+        }
+        const tableSeries = new TableDataSeries(wasmContext, {
+            xValues,
+            yValuesArray: [temperatures, pressures],
+            valueNames: ["temperature", "pressure"]
+        });
+
+        for (let column = 0; column < 2; column++) {
+            const nativeYValues = tableSeries.getNativeYValues(column);
+            // A Float32Array for a Float32 column, a Float64Array for a Float64 one
+            const yView = vectorToArrayViewNumeric(nativeYValues, wasmContext);
+            let sum = 0;
+            for (let i = 0; i < yView.length; i++) {
+                sum += yView[i];
+            }
+            console.log(
+                `column ${column}: Float32=${isFloat32Vector(wasmContext, nativeYValues)}, ` +
+                    `${yView.constructor.name}, mean=${(sum / yView.length).toFixed(2)}`
+            );
+        }
+
+        // Output to console:
+        // column 0: Float32=true, Float32Array, mean=20.00
+        // column 1: Float32=false, Float64Array, mean=1013.01
+        // #endregion Example8-End
+    };
+
     example1();
     example2();
     example3();
@@ -184,5 +226,6 @@ async function initSciChart() {
     example5();
     example6();
     example7();
+    example8();
 }
 initSciChart();
