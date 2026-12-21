@@ -203,7 +203,88 @@ Before appending data into [XyDataSeries.appendRange():blue_book:](https://www.
     ```
 </CodeSnippetBlock>
 
-### 1.7 Reduce allocations by re-using buffers
+### 1.7 Use a TableDataSeries for many Y columns sharing one X
+
+**Impact: Medium Improvement to memory and data ingest in apps with many series on the same X values**
+
+If you plot several channels against the same X values, for example 8 sensors sampled at the same times, don't create one `XyDataSeries` per channel. Each `XyDataSeries` stores its own copy of the X values. A [TableDataSeries](/2d-charts/chart-types/data-series-api/table-data-series/) stores **one X column shared by any number of Y columns**, and you draw one renderable series per column with `yArrayFilter`.
+
+<CodeSnippetBlock labels={["One TableDataSeries instead of N XyDataSeries"]}>
+    ```ts
+    import { TableDataSeries, FastLineRenderableSeries } from "scichart";
+
+    // One X array, and one Y array per channel
+    const dataSeries = new TableDataSeries(wasmContext, {
+        xValues,                                   // Float64Array, stored once
+        yValuesArray: [sensorA, sensorB, sensorC], // one column per channel
+        valueNames: ["sensorA", "sensorB", "sensorC"],
+        dataIsSortedInX: true,
+        containsNaN: false,
+    });
+
+    // One renderable series per column. yArrayFilter picks the column, by name or by index
+    for (const name of ["sensorA", "sensorB", "sensorC"]) {
+        sciChartSurface.renderableSeries.add(
+            new FastLineRenderableSeries(wasmContext, { dataSeries, yArrayFilter: name })
+        );
+    }
+
+    // Append new rows to every column in one call: X once, then one array per column
+    dataSeries.appendRangeN(newXValues, [newSensorA, newSensorB, newSensorC]);
+    ```
+</CodeSnippetBlock>
+
+With 8 channels of 1 million points, 8 `XyDataSeries` store 16 arrays (128 MB), while one `TableDataSeries` stores 9 (72 MB). Appending all 8 million points took 2.0 ms with 8 `XyDataSeries` and 1.1 ms with one `TableDataSeries` (SciChart.js 6.1.1, Chrome, Apple M5 Max).
+
+### 1.8 Use Float32 columns in a TableDataSeries
+
+**Impact: Large Improvement to resampling, memory and data ingest for big data**
+
+:::info
+Float32 columns need SciChart.js v6.1 or later.
+:::
+
+From SciChart.js v6.1 a `TableDataSeries` can store its Y columns as **32-bit floats** instead of 64-bit doubles. Pass a `Float32Array` for a column, or set `dataType: ENumericDataType.Float32` on it. For data that doesn't need more than about 7 significant digits, such as sensor readings, audio or most measurements, this:
+
+- **halves the memory** of each Y column;
+- **nearly halves the time to append data**, because there are half as many bytes to copy into WebAssembly;
+- **makes resampling about 1.5 to 2 times faster**, because WebAssembly SIMD processes twice as many Float32 values per instruction as Float64 ones.
+
+<CodeSnippetBlock labels={["Float32 Y columns"]}>
+    ```ts
+    import { TableDataSeries } from "scichart";
+
+    const xValues = new Float64Array(count);   // X values are always stored as Float64
+    const sensorA = new Float32Array(count);   // a Float32Array gives a Float32 column
+    const sensorB = new Float32Array(count);
+    // ... fill the arrays directly. Don't build a number[] and convert it: that copies the data twice
+
+    const dataSeries = new TableDataSeries(wasmContext, {
+        xValues,
+        yValuesArray: [sensorA, sensorB],
+        valueNames: ["sensorA", "sensorB"],
+        dataIsSortedInX: true,
+        containsNaN: false,
+    });
+    ```
+</CodeSnippetBlock>
+
+Measured with SciChart.js 6.1.1 on an Apple M5 Max:
+
+| | Float64 columns | Float32 columns |
+|---|---|---|
+| Memory, 8 Y columns of 1M points (plus 8 MB of X) | 64 MB | 32 MB |
+| Append 8 columns of 1M points in one call (Chrome) | 1.1 ms | 0.6 ms |
+| Append the same in batches of 10,000 rows (Chrome) | 3.7 ms | 2.3 ms |
+| Resampling speed, wasm SIMD | 1× | 1.8 to 1.9× in Chrome, about 1.5× in Safari |
+
+:::warning
+A Float32 value keeps about 7 significant digits: 12,345,678.9 is stored as 12,345,679. Keep Float64 for data with a large offset and for timestamps. X values are always Float64. If your code reads a Y column's native memory directly, see [Reading Y values that may be Float32](/2d-charts/chart-types/data-series-api/get-set-value-at-index/#reading-y-values-that-may-be-float32).
+:::
+
+Read more in [Storing Y values as Float32 in a TableDataSeries](/2d-charts/chart-types/data-series-api/data-series-api-overview/#storing-y-values-as-float32-in-a-tabledataseries).
+
+### 1.9 Reduce allocations by re-using buffers {#17-reduce-allocations-by-re-using-buffers}
 
 **Impact: Small Improvement to Data Manipulations in apps with frequently updating data**
 
@@ -247,7 +328,7 @@ For example:
     ```
 </CodeSnippetBlock>
 
-### 1.8 Enable SIMD support to improve performance of CPU intensive tasks
+### 1.10 Enable SIMD support to improve performance of CPU intensive tasks {#18-enable-simd-support-to-improve-performance-of-cpu-intensive-tasks}
 
 **Impact: Large Improvement to Data Manipulations in apps with big amount of data when using resampling**
 
@@ -279,7 +360,34 @@ This can be used to achieve very large performance boosts by setting the flag, w
 
 Read the blog post [Creating a React Drag & Drop Chart Dashboard Performance Demo with 100 Charts](https://www.scichart.com/blog/creating-a-react-drag-drop-chart-dashboard/) which shows the impact of [freezeWhenOutOfView:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/scichartsurface.html#freezewhenoutofview) where 100 charts are hosted inside a scroll view.
 
-### 2.2. Grouping charts with SubCharts to share WebGL Drawing
+### 2.2 Use WebGPU for Many-Chart Dashboards
+
+**Impact: Large Improvement to Rendering Performance in multi-chart applications, growing with the number of charts on screen**
+
+:::info
+WebGPU rendering needs SciChart.js v6 or later, and a browser that supports WebGPU.
+:::
+
+With WebGL, browsers allow only a few WebGL contexts per page, so charts on a page share GPU resources, and each chart adds per-frame overhead. With WebGPU, each chart renders directly to its own canvas, with no limit on the number of charts and less work per chart per frame. The more charts on the page, the bigger the gain; a single full-page chart gains little.
+
+By default (`ERendererMode.Auto`) SciChart.js uses WebGPU on Apple Silicon Macs and WebGL everywhere else. To use WebGPU wherever the browser supports it, set `SciChartDefaults.rendererMode` **before creating the first chart**. Where WebGPU isn't available, SciChart.js falls back to WebGL 2 automatically.
+
+<CodeSnippetBlock labels={["Use WebGPU wherever available"]}>
+    ```ts
+    import { SciChartDefaults, ERendererMode, SciChartSurface } from "scichart";
+
+    // Must be set before the first SciChartSurface is created: the renderer is chosen once per page
+    SciChartDefaults.rendererMode = ERendererMode.WebGPU;
+
+    const { sciChartSurface, wasmContext } = await SciChartSurface.create("scichart-div-id");
+    ```
+</CodeSnippetBlock>
+
+:::tip
+To try WebGPU without changing code, set the `IS_WEB_GPU` local storage key in the browser's developer tools: `localStorage.setItem("IS_WEB_GPU", "1")` forces WebGPU and `"0"` forces WebGL. It overrides `SciChartDefaults.rendererMode`. Read more in [WebGPU and WebGL Renderers](/2d-charts/surface/webgpu-and-webgl-renderers/).
+:::
+
+### 2.3 Grouping charts with SubCharts to share WebGL Drawing {#22-grouping-charts-with-subcharts-to-share-webgl-drawing}
 
 **Impact: Large Improvement to Rendering Performance in multi-chart applications where many chart panes are on screen, especially in some browsers (Mozilla, Safari)**
 
@@ -292,7 +400,7 @@ We've created a set of tutorials on how to create multi-pane and re-usable chart
 *   [Resizable Multi-Pane Charts with SubCharts](/2d-charts/subcharts-api/example-resizable-multi-pane-charts-with-sub-charts/)
 *   [Using SubCharts to create a Large Dashboard with 100 Charts](/2d-charts/subcharts-api/example-using-sub-charts-to-create-large-dashboard/)
 
-### 2.3 Reduce Axis Elements & Label Count
+### 2.4 Reduce Axis Elements & Label Count {#23-reduce-axis-elements--label-count}
 
 **Impact: Moderate Improvement to Rendering Performance in multi-chart applications on all browsers**
 
@@ -302,7 +410,11 @@ Simply reducing axis elements (e.g. reducing the frequency of tick labels, gridl
 
 Read the blog post [Creating a React Drag & Drop Chart Dashboard Performance Demo with 100 Charts](https://www.scichart.com/blog/creating-a-react-drag-drop-chart-dashboard/) which shows the impact of reducing axis elements where 100 charts are hosted inside a scroll view.
 
-### 2.4 Use One WebGL Context per SciChartSurface
+### 2.5 Use One WebGL Context per SciChartSurface (superseded) {#24-use-one-webgl-context-per-scichartsurface}
+
+:::warning Superseded by WebGPU or SubCharts
+We no longer recommend `createSingle()` for performance. To draw many charts quickly, use [2.2 WebGPU](#22-use-webgpu-for-many-chart-dashboards), where every chart renders directly to its own canvas with no context limit, or [2.3 SubCharts](#22-grouping-charts-with-subcharts-to-share-webgl-drawing), which group many chart panes into one surface. Both scale to many charts, which `createSingle()` can't, because of the browser's WebGL context limit. This section is kept for reference.
+:::
 
 **Impact: Moderate Improvement to Rendering Performance on some browsers e.g. Mozilla at the expense of slower chart startup time & higher memory use**
 
@@ -532,7 +644,7 @@ See [Deploying Wasm (WebAssembly) with your app](/2d-charts/surface/deploying-wa
 
 **Impact: Moderate Improvement to startup time in pages with several charts**
 
-`SciChartSurface.create()` starts the engine once and shares it between all charts on the page, so each further chart is cheap to create. `SciChartSurface.createSingle()` starts a separate engine for every chart, which multiplies the startup cost (and memory). Prefer `create()` unless you need what `createSingle()` gives you; see [2.4 Use One WebGL Context per SciChartSurface](#24-use-one-webgl-context-per-scichartsurface).
+`SciChartSurface.create()` starts the engine once and shares it between all charts on the page, so each further chart is cheap to create. `SciChartSurface.createSingle()` starts a separate engine for every chart, which multiplies the startup cost (and memory). Prefer `create()`: for drawing many charts fast, use [2.2 WebGPU](#22-use-webgpu-for-many-chart-dashboards) or [2.3 SubCharts](#22-grouping-charts-with-subcharts-to-share-webgl-drawing) rather than `createSingle()`.
 
 ### 5.4 The first visit is slower than later visits
 

@@ -200,8 +200,8 @@ console.log(`YRange: ${yRange.toString()}`);
 Storing Y values as Float32 in a TableDataSeries
 -----------------------------------------------
 
-:::info Coming in SciChart.js v6.1
-Float32 columns are not in v6.0.x. They will be available from SciChart.js v6.1.
+:::info Available from SciChart.js v6.1
+Float32 columns need SciChart.js v6.1 or later. See [What's New in SciChart.js SDK v6.1](/whats-new/sdk-6.1/).
 :::
 
 A [TableDataSeries:blue_book:](https://www.scichart.com/documentation/js/current/typedoc/classes/tabledataseries.html) can store any of its numeric Y columns as 32-bit floats instead of 64-bit doubles. A Float32 column takes **half the memory** and resamples faster, which matters for big-data charts with millions of points. Each column is stored in the type of the array you pass: a `Float32Array` gives a Float32 column, and a `Float64Array` (or a plain array) gives a Float64 one. Fill a typed array directly rather than building a `number[]` and converting it, which allocates and copies the data a second time. One data series can mix both types:
