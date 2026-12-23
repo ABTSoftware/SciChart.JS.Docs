@@ -208,6 +208,7 @@ The [TypeDoc documentation for SciChart.js can be found here:blue_book:](https:/
   - [What's New in SciChart.js SDK v5.2](/whats-new/sdk-5.2)
   - [What's New in SciChart.js SDK v5.0](/whats-new/sdk-5.0)
   - [What's New in SciChart.js SDK v4.0](/whats-new/sdk-4.0)
+  - [Breaking Changes in SciChart.js v6.1 from v6.0](/whats-new/breaking-changes-v6.0-v6.1)
   - [Breaking Changes in SciChart.js v6.0 from v5.2](/whats-new/breaking-changes-v5.2-v6.0)
   - [Breaking Changes in SciChart.js v5.2 from v5.1](/whats-new/breaking-changes-v5.1-v5.2)
   - [Breaking Changes in SciChart.js v5.x from v4.x](/whats-new/breaking-changes-v4-v5)

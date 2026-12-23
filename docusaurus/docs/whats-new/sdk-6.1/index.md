@@ -6,7 +6,7 @@ sidebar_position: -1
 
 SciChart.js v6.1 makes **resampling 24 to 247 times faster** when data is appended to a large series, shrinks the 2D WebAssembly binary from **1.69 MB to 1.24 MB**, and adds **Float32 Y columns** to `TableDataSeries`.
 
-v6.1 has one possible breaking change from v6.0, for code that reads native Y vectors directly: see [Float32 columns in TableDataSeries](#float32-columns-in-tabledataseries). For upgrading from v5.2, see [What's New in SciChart.js SDK v6.0](/whats-new/sdk-6.0/) and [Breaking Changes in SciChart.js v6.0 from v5.2](/whats-new/breaking-changes-v5.2-v6.0/).
+For upgrading from v6.0, see [Breaking Changes in SciChart.js v6.1 from v6.0](/whats-new/breaking-changes-v6.0-v6.1/). For upgrading from v5.2, see [What's New in SciChart.js SDK v6.0](/whats-new/sdk-6.0/) and [Breaking Changes in SciChart.js v6.0 from v5.2](/whats-new/breaking-changes-v5.2-v6.0/).
 
 ## Performance
 
